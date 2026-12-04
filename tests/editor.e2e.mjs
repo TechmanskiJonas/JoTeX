@@ -32,7 +32,18 @@ assert.equal(await pg.evaluate(() => window.ed.value), 'hello\n', 'redo');
 await pg.evaluate(() => { window.ed.value = 'a'.repeat(30) + ' ' + 'word '.repeat(80) + '\\alpha $x$'; });
 const m = await pg.evaluate(() => { const h = document.querySelector('.jx-hl').getBoundingClientRect(), t = window.ed.el.getBoundingClientRect(); return { dh: Math.abs(h.height - t.height), sb: window.ed.el.scrollHeight - window.ed.el.clientHeight }; });
 assert.ok(m.dh <= 2 && m.sb <= 2, 'alignment ' + JSON.stringify(m));
+// renderer with real MathJax
+await pg.waitForFunction(() => window.ready);
+let r = await pg.evaluate(() => window.R('Find $\\frac{1}{2}$ and \\[x^2\\] ok'));
+assert.equal(r.errs.length, 0); assert.equal(await pg.locator('#p svg').count(), 2, 'two svgs');
+r = await pg.evaluate(() => window.R('bad $\\notacommand{x}$ here'));
+assert.equal(r.errs.length, 1, 'undefined command is an error: ' + JSON.stringify(r.errs));
+r = await pg.evaluate(() => window.R('half $\\frac{1}{$ done'));
+assert.equal(r.errs.length, 1, 'bad math reported, page still alive');
+r = await pg.evaluate(() => window.R('so $x^2$ yes', [{ s: 3, e: 8, sev: 'error', n: 1 }]));
+assert.equal(await pg.locator('#p .fp.s-error').count(), 1); assert.equal(await pg.locator('#p sup.tg').innerText(), '1');
+assert.equal(await pg.locator('script[src*="cdn"]').count(), 0);
 assert.deepEqual(errs, [], 'page errors');
 await b.close(); srv.close();
 if (fails) { console.log(fails, 'case(s) failed'); process.exit(1); }
-console.log('editor e2e ok:', CASES.length, 'cases + undo + alignment');
+console.log('e2e ok:', CASES.length, 'cases + undo + alignment + MathJax render');

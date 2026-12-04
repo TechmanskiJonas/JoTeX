@@ -1,3 +1,9 @@
-<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="editor/editor.css">
-<div id="h" style="width:420px;margin:20px"></div>
-<script type="module">import { createEditor } from './editor/editor.js'; window.ed = createEditor(document.getElementById('h'), {});</script>
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="editor/editor.css"><link rel="stylesheet" href="render/render.css">
+<div id="h" style="width:420px;margin:20px"></div><div id="p" class="jx-prev"></div>
+<script type="module">
+import { createEditor } from './editor/editor.js';
+import { render } from './render/render.js';
+import { loadMathJax } from './render/mathjax.js';
+window.ed = createEditor(document.getElementById('h'), {});
+loadMathJax().then(tex => { window.R = (src, anchors = []) => { const errs = []; const html = render(src, { tex, errs, anchors }); document.getElementById('p').innerHTML = html; return { html, errs }; }; window.ready = true; });
+</script>
