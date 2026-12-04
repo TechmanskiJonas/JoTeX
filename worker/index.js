@@ -31,7 +31,7 @@ export default {
         if (request.method !== 'POST') return new Response('JoTeX MCP endpoint: POST JSON-RPC here.', { status: 405, headers: { allow: 'POST', ...CORS } });
         if (await limited(env, request, 'write')) return json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Rate limited, slow down' } }, 429);
         const body = await readBody();
-        const ctx = { origin, call, newId: newPadId, embedHtml: async () => (await (await env.ASSETS.fetch(new Request(origin + '/embed.html'))).text()).replaceAll('__ORIGIN__', origin) };
+        const ctx = { origin, call, newId: newPadId, embedHtml: async () => (await (await env.ASSETS.fetch(new Request(origin + '/embed'))).text()).replaceAll('__ORIGIN__', origin) };
         const run1 = async m => { try { return await handleRpc(m, ctx); } catch (e) { return { jsonrpc: '2.0', id: m.id ?? null, error: { code: e.status === 404 ? -32002 : -32603, message: e.status ? e.message : 'Internal error' } }; } };
         if (Array.isArray(body)) { const rs = (await Promise.all(body.map(run1))).filter(Boolean); return rs.length ? json(rs) : new Response(null, { status: 202, headers: CORS }); }
         const r = await run1(body);
@@ -59,7 +59,6 @@ export default {
       if (e && e.status) return json({ error: e.message }, e.status);
       console.error(e); return json({ error: 'internal error' }, 500);
     }
-    if (url.pathname === '/') return env.ASSETS.fetch(new Request(origin + '/index.html', request));
     return env.ASSETS.fetch(request);
   },
 };
