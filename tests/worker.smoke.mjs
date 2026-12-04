@@ -10,7 +10,8 @@ const base = EXT || `http://127.0.0.1:${port}`;
 const stop = () => proc.kill('SIGTERM');
 process.on('exit', stop);
 try {
-  for (let i = 0; i < 240; i++) { try { if ((await fetch(base + '/embed.html')).ok) break; } catch {} await new Promise(r => setTimeout(r, 500)); if (i === 239) throw new Error('wrangler did not start\n' + log); }
+  for (let i = 0; i < 240; i++) { try { if ((await fetch(base + '/embed')).ok) break; } catch {} await new Promise(r => setTimeout(r, 500)); if (i === 239) throw new Error('wrangler did not start\n' + log); }
+  for (const path of ['/index.html', '/embed.html', '/app/main.js', '/vendor/tex-svg.js']) assert.equal((await fetch(base + path)).status, 200, path);
   const root = await fetch(base + '/'); assert.equal(root.status, 200, 'GET / serves the app'); assert.match(await root.text(), /<title>JoTeX/);
   const rpc = async (method, params, id = 1) => (await (await fetch(base + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id, method, params }) })).json());
   const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } });
