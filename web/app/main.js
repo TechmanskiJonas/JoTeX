@@ -40,6 +40,7 @@ document.getElementById('app').innerHTML = `
       <div class="more"><button class="icon" id="moreBtn" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">⋯</button>
         <div class="menu right" id="moreMenu" role="menu" hidden>
           <button role="menuitem" data-act="share">Copy share link</button>
+          <button role="menuitem" data-act="copywork">Copy my work as text</button>
           <button role="menuitem" data-act="tex">Download .tex</button>
           <button role="menuitem" data-act="print">Print / save PDF</button>
           <button role="menuitem" data-act="macros">Macros…</button>
@@ -205,6 +206,9 @@ async function sharePad() {
   url = `${location.origin}${location.pathname}#/p/${S.pad.id}`;
   try { await navigator.clipboard.writeText(url); setStatus('saved'); $('#status').textContent = 'Link copied'; } catch { prompt?.('Copy this link', url); }
 }
+function workText() {
+  const pad = S.pad; return `JoTeX work: ${pad.title || 'Untitled'}\n` + pad.problems.map(p => `\n## ${p.id}${p.statement ? '\nStatement: ' + p.statement : ''}\nStudent LaTeX:\n${p.work.trim() || '(empty)'}`).join('\n') + '\n';
+}
 function toTex() {
   const pad = S.pad, body = pad.problems.map(p => (pad.type === 'scratch' ? '' : `\\subsection*{${p.id}${p.section ? ' (' + p.section + ')' : ''}}\n${p.statement}\n\n`) + p.work).join('\n\n');
   return `\\documentclass{article}\n\\usepackage{amsmath,amssymb}\n${pad.macros ? pad.macros + '\n' : ''}\\begin{document}\n${pad.title ? `\\section*{${pad.title}}\n` : ''}${body}\n\\end{document}\n`;
@@ -217,7 +221,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.que
 $('#newMenu').addEventListener('click', e => { const b = e.target.closest('[data-new]'); if (b) create(b.dataset.new); });
 $('#moreMenu').addEventListener('click', async e => {
   const a = e.target.closest('[data-act]')?.dataset.act; if (!a || !S.pad) return;
-  if (a === 'share') sharePad(); else if (a === 'tex') download((S.pad.title || 'jotex').replace(/[^\w-]+/g, '_') + '.tex', toTex()); else if (a === 'print') window.print();
+  if (a === 'share') sharePad(); else if (a === 'copywork') { try { await navigator.clipboard.writeText(workText()); $('#status').textContent = 'Work copied'; } catch { $('#status').textContent = 'Copy failed'; } }
+  else if (a === 'tex') download((S.pad.title || 'jotex').replace(/[^\w-]+/g, '_') + '.tex', toTex()); else if (a === 'print') window.print();
   else if (a === 'macros') { $('#macroText').value = S.pad.macros || ''; $('#macros').showModal(); }
   else if (a === 'pin') { store.togglePin(S.pad.id); drawRail(); }
   else if (a === 'delete') { const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to delete'; e.stopPropagation(); return; } if (isRemote()) await transport.remove(S.pad.id).catch(() => {}); store.deletePad(S.pad.id); sync.stop(); S.pad = null; const next = store.listPads()[0]; if (next) go(next.id); else create('scratch'); }
@@ -263,7 +268,15 @@ async function route() {
   const h = location.hash;
   const m = h.match(/^#\/p\/([\w-]+)/), w = h.match(/^#\/w\/(.+)$/), n = h.match(/^#\/new\/(\w+)/);
   if (m) return openPad(m[1], { push: false });
-  if (w) { try { const o = JSON.parse(decodeURIComponent(escape(atob(w[1].replace(/-/g, '+').replace(/_/g, '/'))))); const pad = store.newPad('problemset', o.title || 'Worksheet', o.problems || []); pad.macros = o.macros || ''; store.savePad(pad); return go(pad.id); } catch { /* fall through */ } }
+  const j = h.match(/^#\/j\/(.+)$/);
+  if (w || j) {
+    try {
+      const raw = w ? decodeURIComponent(escape(atob(w[1].replace(/-/g, '+').replace(/_/g, '/')))) : decodeURIComponent(j[1]);
+      const key = 'l_i' + [...raw].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7).toString(16);
+      if (!store.loadPad(key)) { const o = JSON.parse(raw), pad = store.newPad('problemset', o.title || 'Worksheet', o.problems || []); pad.id = key; pad.macros = o.macros || ''; store.savePad(pad); }
+      return openPad(key);
+    } catch { banner('That worksheet link could not be read.'); }
+  }
   if (n && store.TYPES[n[1]]) return create(n[1]);
   const q = new URLSearchParams(location.search).get('src');
   if (q) { try { const o = await (await fetch(q)).json(); const pad = store.newPad('problemset', o.title || 'Worksheet', o.problems || []); store.savePad(pad); history.replaceState(null, '', location.pathname); return go(pad.id); } catch { /* ignore */ } }

@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "jotex": { "type": "http", "url": "https://jotex.jonas4.workers.dev/mcp" }
+  }
+}

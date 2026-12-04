@@ -1,0 +1,15 @@
+{
+  "name": "jotex",
+  "owner": { "name": "Jonas Techmanski" },
+  "metadata": { "description": "JoTeX: LaTeX scratchpad and tutoring worksheets for Claude." },
+  "plugins": [
+    {
+      "name": "jotex",
+      "source": "./plugin",
+      "description": "Realtime LaTeX scratchpad and practice worksheets. Adds the JoTeX connector and the jotex-tutor skill.",
+      "version": "0.1.0",
+      "category": "education",
+      "tags": ["latex", "math", "tutoring"]
+    }
+  ]
+}

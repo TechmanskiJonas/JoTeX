@@ -1,0 +1,10 @@
+{
+  "name": "jotex",
+  "version": "0.1.0",
+  "description": "JoTeX: a realtime LaTeX scratchpad and practice worksheets with anchored AI feedback.",
+  "author": { "name": "Jonas Techmanski" },
+  "homepage": "https://github.com/TechmanskiJonas/JoTeX",
+  "repository": "https://github.com/TechmanskiJonas/JoTeX",
+  "license": "MIT",
+  "keywords": ["latex", "math", "tutoring", "scratchpad"]
+}

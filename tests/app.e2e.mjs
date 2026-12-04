@@ -51,5 +51,17 @@ for (const [w, h, scheme] of [[1280, 800, 'light'], [800, 700, 'light'], [390, 7
   await pg.keyboard.press('Control+k'); await pg.waitForSelector('#switcher[open]'); assert.ok(await pg.locator('#swl [data-i]').count() >= 2); await pg.keyboard.press('Escape');
   await ctx.close();
 }
+// fallback link: percent-encoded JSON worksheet, opened twice must not duplicate
+{
+  const ctx = await b.newContext({ viewport: { width: 900, height: 700 } }), pg = await ctx.newPage();
+  const url = base + '#/j/' + encodeURIComponent(JSON.stringify({ title: 'Fallback', problems: [{ id: '1', statement: 'Solve $x+1=3$.' }, { id: '2', statement: 'Factor $x^2-1$.' }] }));
+  await pg.goto(url); await pg.waitForSelector('.card'); assert.equal(await pg.locator('.card').count(), 2);
+  await pg.reload(); await pg.waitForSelector('.card'); assert.equal(await pg.locator('#list .row').count(), 1, 'no duplicate pad on reload');
+  await pg.locator('.card textarea').first().click(); await pg.keyboard.type('x=2');
+  await pg.locator('#moreBtn').click(); await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await pg.locator('[data-act=copywork]').click(); await pg.waitForTimeout(200);
+  const txt = await pg.evaluate(() => navigator.clipboard.readText()); assert.match(txt, /Student LaTeX:\nx=2/); assert.match(txt, /## 2/);
+  await ctx.close();
+}
 assert.deepEqual(errs, [], 'console/page errors: ' + errs.join(' | '));
 await b.close(); srv.close(); console.log('app e2e ok; screenshots in', out);
