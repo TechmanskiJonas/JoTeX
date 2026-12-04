@@ -10,7 +10,7 @@ export function loadMathJax(url = new URL('../vendor/tex-svg.js', import.meta.ur
   };
   return globalThis.__jxMJ = new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = url;
-    s.onload = () => globalThis.MathJax.startup.promise.then(() => res(makeTex(globalThis.MathJax)), rej);
+    s.onload = () => globalThis.MathJax.startup.promise.then(() => { document.head.appendChild(globalThis.MathJax.svgStylesheet()); res(Object.assign(makeTex(globalThis.MathJax), { with: pre => makeTex(globalThis.MathJax, pre) })); }, rej);
     s.onerror = () => rej(new Error('Could not load MathJax')); document.head.appendChild(s);
   });
 }
