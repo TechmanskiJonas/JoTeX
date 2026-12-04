@@ -54,6 +54,9 @@ export function createEditor(host, { value = '', label = 'LaTeX', onChange = () 
     set value(v) { ta.value = v; undo = []; redo = []; draw(); },
     setAnchors(a) { anchors = a; draw(); },
     focus() { ta.focus(); },
+    select(s, e = s) { ta.focus(); ta.setSelectionRange(s, e); },
+    replaceRange(from, to, text, caret) { apply({ value: ta.value.slice(0, from) + text + ta.value.slice(to), start: caret ?? from + text.length, end: caret ?? from + text.length }, 'edit'); },
+    onCaret(fn) { for (const ev of ['keyup', 'click', 'focus', 'input', 'select']) ta.addEventListener(ev, () => fn(ta.selectionStart, ta.value)); document.addEventListener('selectionchange', () => { if (document.activeElement === ta) fn(ta.selectionStart, ta.value); }); },
     insert(text) { const s = ta.selectionStart; apply({ value: ta.value.slice(0, s) + text + ta.value.slice(ta.selectionEnd), start: s + text.length, end: s + text.length }, 'edit'); },
   };
 }

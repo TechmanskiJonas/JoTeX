@@ -3,7 +3,9 @@
 <script type="module">
 import { createEditor } from './editor/editor.js';
 import { render } from './render/render.js';
+import { attachComplete } from './editor/complete.js';
 import { loadMathJax } from './render/mathjax.js';
 window.ed = createEditor(document.getElementById('h'), {});
-loadMathJax().then(tex => { window.R = (src, anchors = []) => { const errs = []; const html = render(src, { tex, errs, anchors }); document.getElementById('p').innerHTML = html; return { html, errs }; }; window.ready = true; });
+const q = new URLSearchParams(location.search);
+loadMathJax().then(tex => { if (q.has('ac')) { window.ac = attachComplete(window.ed, { tex }); } window.R = (src, anchors = []) => { const errs = []; const html = render(src, { tex, errs, anchors }); document.getElementById('p').innerHTML = html; return { html, errs }; }; window.ready = true; });
 </script>

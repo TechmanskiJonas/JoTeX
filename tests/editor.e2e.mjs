@@ -8,7 +8,7 @@ import { CASES } from './keystroke-cases.js';
 
 const root = new URL('../web/', import.meta.url).pathname;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const srv = createServer(async (q, r) => { try { const p = q.url === '/' ? '/test.html' : q.url.split('?')[0]; r.setHeader('content-type', types[extname(p)] || 'text/plain'); r.end(await readFile(join(root, p))); } catch { r.statusCode = 404; r.end(); } });
+const srv = createServer(async (q, r) => { try { let p = q.url.split('?')[0]; if (p === '/') p = '/test.html'; r.setHeader('content-type', types[extname(p)] || 'text/plain'); r.end(await readFile(join(root, p))); } catch { r.statusCode = 404; r.end(); } });
 await new Promise(r => srv.listen(0, r));
 const b = await chromium.launch(); const pg = await b.newPage();
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
@@ -48,6 +48,19 @@ assert.equal(r.errs.length, 1, 'bad math reported, page still alive');
 r = await pg.evaluate(() => window.R('so $x^2$ yes', [{ s: 3, e: 8, sev: 'error', n: 1 }]));
 assert.equal(await pg.locator('#p .fp.s-error').count(), 1); assert.equal(await pg.locator('#p sup.tg').innerText(), '1');
 assert.equal(await pg.locator('script[src*="cdn"]').count(), 0);
+// autocomplete popup
+await pg.goto(pg.url().split('?')[0] + '?ac'); await pg.waitForFunction(() => window.ready && window.ac);
+await pg.evaluate(() => { window.ed.value = ''; window.ed.focus(); });
+await pg.keyboard.type('\\alp');
+await pg.locator('.jx-ac-i').first().waitFor();
+assert.match(await pg.locator('.jx-ac-i').first().innerText(), /alpha/); assert.ok(await pg.locator('.jx-ac-i svg').count() >= 1, 'rendered glyph');
+await pg.keyboard.press('Enter');
+assert.equal(await pg.evaluate(() => window.ed.value), '\\alpha', 'accepted');
+await pg.evaluate(() => { window.ed.value = ''; window.ed.focus(); });
+await pg.keyboard.type('\\fra'); await pg.keyboard.press('Tab');
+assert.equal(await pg.evaluate(() => { const t = window.ed.el; return t.value.slice(0, t.selectionStart) + '|' + t.value.slice(t.selectionEnd); }), '\\frac{|}{}', 'frac snippet');
+assert.equal(await pg.locator('.jx-ac').isHidden(), true);
+await pg.keyboard.type('\\zzzz'); assert.equal(await pg.locator('.jx-ac').isHidden(), true, 'no matches hides popup');
 assert.deepEqual(errs, [], 'page errors');
 await b.close(); srv.close();
 if (fails) { console.log(fails, 'case(s) failed'); process.exit(1); }
