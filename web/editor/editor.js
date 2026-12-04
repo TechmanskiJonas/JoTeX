@@ -1,0 +1,51 @@
+// JoTeX editor: transparent <textarea> over a highlighted <pre>, with the keystroke engine and own undo/redo.
+import { keystroke } from './engine.js';
+import { highlight } from './highlight.js';
+
+export function createEditor(host, { value = '', label = 'LaTeX', onChange = () => {}, placeholder = '' } = {}) {
+  host.classList.add('jx-ed');
+  host.innerHTML = '<pre class="jx-hl" aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>';
+  const pre = host.firstChild, ta = host.lastChild;
+  ta.setAttribute('aria-label', label); ta.placeholder = placeholder; ta.value = value;
+  let anchors = [], undo = [], redo = [], lastKind = '', lastT = 0;
+  const snap = () => ({ v: ta.value, s: ta.selectionStart, e: ta.selectionEnd });
+  const draw = () => { pre.innerHTML = highlight(ta.value, anchors); ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+  const push = kind => { // coalesce runs of plain typing into one undo step
+    const now = Date.now();
+    if (!(kind === 'type' && lastKind === 'type' && now - lastT < 900)) { undo.push(snap()); if (undo.length > 300) undo.shift(); }
+    lastKind = kind; lastT = now; redo = [];
+  };
+  const apply = (r, kind) => {
+    push(kind); ta.value = r.value; ta.setSelectionRange(r.start, r.end); draw(); onChange(ta.value);
+  };
+  const restore = from => { const t = from.pop(); if (!t) return; (from === undo ? redo : undo).push(snap()); ta.value = t.v; ta.setSelectionRange(t.s, t.e); lastKind = ''; draw(); onChange(ta.value); };
+
+  ta.addEventListener('beforeinput', e => { // plain typing/deleting/pasting: record an undo step before the browser applies it
+    if (e.inputType === 'historyUndo') { e.preventDefault(); restore(undo); }
+    else if (e.inputType === 'historyRedo') { e.preventDefault(); restore(redo); }
+    else if (!e.defaultPrevented) push(e.inputType === 'insertText' ? 'type' : 'other');
+  });
+  ta.addEventListener('input', () => { draw(); onChange(ta.value); });
+  ta.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); restore(e.shiftKey ? redo : undo); return; }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'y') { e.preventDefault(); restore(redo); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const r = keystroke(ta.value, ta.selectionStart, ta.selectionEnd, e.key, e.shiftKey);
+    if (!r) return;
+    e.preventDefault();
+    if (r === 'block') return;
+    const same = r.value === ta.value;
+    if (same) ta.setSelectionRange(r.start, r.end); else apply(r, 'edit');
+  });
+  new ResizeObserver(draw).observe(host);
+  draw();
+  return {
+    el: ta,
+    get value() { return ta.value; },
+    set value(v) { ta.value = v; undo = []; redo = []; draw(); },
+    setAnchors(a) { anchors = a; draw(); },
+    focus() { ta.focus(); },
+    insert(text) { const s = ta.selectionStart; apply({ value: ta.value.slice(0, s) + text + ta.value.slice(ta.selectionEnd), start: s + text.length, end: s + text.length }, 'edit'); },
+  };
+}
