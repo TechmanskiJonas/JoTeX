@@ -24,4 +24,9 @@ export const CASES = [
 ['$$ enter', ['$','$','Enter'], '$$\n  |\n$$'],
 ['plain enter', ['ab','Enter','c'], 'ab\nc|'],
 ['indent kept', ['\\begin','aligned','ArrowRight','a','Enter','b'], '\\begin{aligned}\n  a\n  b|\n\\end{aligned}'],
+['tab next arg', ['\\dfrac', '1', 'Tab', '2', 'Tab'], '\\dfrac{1}{2}|'],
+['tab out of group', ['\\sqrt', 'x', 'Tab', '+'], '\\sqrt{x}+|'],
+['tab from empty first arg', ['\\frac', 'Tab', 'b'], '\\frac{}{b|}'],
+['tab no group indents', ['a', 'Tab', 'b'], 'a  b|'],
+['tab nested', ['\\frac', '\\sqrt', 'x', 'Tab', 'Tab', 'y'], '\\frac{\\sqrt{x}}{y|}'],
 ];

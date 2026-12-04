@@ -18,6 +18,17 @@ export const CMDS = { frac: 2, dfrac: 2, tfrac: 2, binom: 2, dbinom: 2, tbinom: 
 const AMBIG = name => Object.keys(CMDS).some(c => c !== name && c.startsWith(name));
 const OPEN_LINES = [['\\[', '\\]'], ['\\(', '\\)'], ['$$', '$$'], ['{', '}'], ['(', ')'], ['[', ']']];
 
+// Tab target: inside a {...} group on this line, jump to the start of the next argument, else past the closing brace.
+export function nextArg(v, s) {
+  const ls = v.lastIndexOf('\n', s - 1) + 1; let le = v.indexOf('\n', s); if (le < 0) le = v.length;
+  let d = 0, open = -1;
+  for (let i = s - 1; i >= ls; i--) { if (isEsc(v, i)) continue; if (v[i] === '}') d++; else if (v[i] === '{') { if (d === 0) { open = i; break; } d--; } }
+  if (open < 0) return null;
+  d = 0;
+  for (let i = s; i < le; i++) { if (isEsc(v, i)) continue; if (v[i] === '{') d++; else if (v[i] === '}') { if (d === 0) return v[i + 1] === '{' ? i + 2 : i + 1; d--; } }
+  return null;
+}
+
 export function keystroke(v, s, en, k, shift = false) {
   const sel = v.slice(s, en);
   const st = (value, start, end = start) => ({ value, start, end });
@@ -95,6 +106,7 @@ export function keystroke(v, s, en, k, shift = false) {
     }
     return put('\n' + ind, s, s, s + 1 + ind.length);
   }
+  if (k === 'Tab' && !shift && !sel) { const j = nextArg(v, s); if (j !== null) return moveTo(j); }
   if (k === 'Tab' && !shift) return put('  ', s, en);
   return null;
 }

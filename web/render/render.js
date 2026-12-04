@@ -6,10 +6,21 @@ import { esc } from '../editor/highlight.js';
 const OPEN = [['$$', '$$', true], ['\\[', '\\]', true], ['\\(', '\\)', false], ['$', '$', false]];
 const escAt = (v, i) => { let k = 0; while (i - 1 - k >= 0 && v[i - 1 - k] === '\\') k++; return k % 2 === 1; };
 
-export function render(src, { tex, errs = [], wide = false, anchors = [] }) {
-  src = src.replace(/(^|[^\\])(%.*)$/gm, (m, a, b) => a + ' '.repeat(b.length)); // hide comments, keep offsets
+// Blank out %-comments (to end of line) but keep every character offset. A % is a comment unless an odd run of backslashes precedes it.
+export function stripComments(src) {
   let out = '', i = 0;
-  const text0 = s => esc(s.replace(/\\\\|\\newline\b|\\par\b|\\n(?![A-Za-z])/g, '\n')).replace(/\n/g, '<br>');
+  while (i < src.length) {
+    if (src[i] === '%' && !escAt(src, i)) { let j = src.indexOf('\n', i); if (j < 0) j = src.length; out += ' '.repeat(j - i); i = j; }
+    else out += src[i++];
+  }
+  return out;
+}
+
+export function render(src, { tex, errs = [], wide = false, anchors = [] }) {
+  src = stripComments(src); // hide comments, keep offsets
+  let out = '', i = 0;
+  // text mode: \\ \newline \par break lines; \% \& \# \_ \{ \} print the bare character
+  const text0 = s => esc(s.replace(/\\\\|\\newline\b|\\par\b|\\n(?![A-Za-z])|\\([%&#_{}])/g, (m, c) => c || '\n')).replace(/\n/g, '<br>');
   const hits = (a, b) => anchors.filter(x => x.s >= 0 && x.s < b && x.e > a);
   const tags = list => list.map(x => '<sup class="tg s-' + x.sev + '">' + x.n + '</sup>').join('');
   const textAt = (a, b) => {

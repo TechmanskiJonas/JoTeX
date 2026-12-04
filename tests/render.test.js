@@ -35,3 +35,12 @@ test('missing anchor gets s=-1; bad severity becomes note', () => {
   const a = anchorsFor([{ anchor: 'zzz', severity: 'weird' }], 'abc');
   assert.equal(a[0].s, -1); assert.equal(a[0].sev, 'note');
 });
+
+test('percent: comment hidden, \\% prints a bare percent, \\\\% is break plus comment', () => {
+  assert.equal(R('50 % off').html.trim(), '50');
+  assert.equal(R('50\\% off').html, '50% off');
+  assert.ok(R('a\\\\% hidden').html.startsWith('a<br>'));
+  assert.ok(!R('a\\\\% hidden').html.includes('hidden'));
+  assert.equal(R('R\\&D \\#1 a\\_b').html, 'R&amp;D #1 a_b');
+  assert.match(R('$5\\%$').html, /<m>5\\%<\/m>/);
+});
