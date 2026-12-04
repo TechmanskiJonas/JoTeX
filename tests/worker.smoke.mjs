@@ -3,13 +3,14 @@ import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const port = 8799 + Math.floor(Math.random() * 100);
-const proc = spawn('npx', ['wrangler', 'dev', '--port', String(port), '--local', '--log-level', 'warn'], { stdio: ['ignore', 'pipe', 'pipe'] });
+const EXT = process.env.BASE; // use an already running dev server
+const proc = EXT ? { kill() {}, stdout: { on() {} }, stderr: { on() {} } } : spawn('npx', ['wrangler', 'dev', '--port', String(port), '--local', '--log-level', 'warn'], { stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; proc.stdout.on('data', d => log += d); proc.stderr.on('data', d => log += d);
-const base = `http://127.0.0.1:${port}`;
+const base = EXT || `http://127.0.0.1:${port}`;
 const stop = () => proc.kill('SIGTERM');
 process.on('exit', stop);
 try {
-  for (let i = 0; i < 120; i++) { try { if ((await fetch(base + '/embed.html')).ok) break; } catch {} await new Promise(r => setTimeout(r, 500)); if (i === 119) throw new Error('wrangler did not start\n' + log); }
+  for (let i = 0; i < 240; i++) { try { if ((await fetch(base + '/embed.html')).ok) break; } catch {} await new Promise(r => setTimeout(r, 500)); if (i === 239) throw new Error('wrangler did not start\n' + log); }
   const rpc = async (method, params, id = 1) => (await (await fetch(base + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id, method, params }) })).json());
   const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } });
   assert.equal(init.result.serverInfo.name, 'jotex');
