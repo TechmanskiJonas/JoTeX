@@ -6,6 +6,21 @@ const PAIRS = { '(': ')', '[': ']', '{': '}' };
 const CLOSE = { ')': '(', ']': '[', '}': '{' };
 
 export const isEsc = (v, i) => { let k = 0; while (i - 1 - k >= 0 && v[i - 1 - k] === '\\') k++; return k % 2 === 1; };
+// Blank out %-comments (to end of line), keeping every offset. A % is a comment unless an odd run of backslashes precedes it.
+export function stripComments(src) {
+  let out = '', i = 0;
+  while (i < src.length) {
+    if (src[i] === '%' && !isEsc(src, i)) { let j = src.indexOf('\n', i); if (j < 0) j = src.length; out += ' '.repeat(j - i); i = j; }
+    else out += src[i++];
+  }
+  return out;
+}
+// The paragraph around position s (blank lines end paragraphs; TeX math cannot cross them), comments removed.
+export function paragraph(v, s) {
+  const before = v.slice(0, s), after = v.slice(s);
+  const a = before.search(/\n[ \t]*\n(?![\s\S]*\n[ \t]*\n)/), m = after.match(/\n[ \t]*\n/);
+  return stripComments(v.slice(a < 0 ? 0 : a, m ? s + m.index : v.length));
+}
 export function bal(v, o, c) { let n = 0; for (let i = 0; i < v.length; i++) { if (isEsc(v, i)) continue; if (v[i] === o) n++; else if (v[i] === c) n--; } return n; }
 export function escBal(v, o, c) { let n = 0; for (let i = 0; i < v.length - 1; i++) { if (v[i] !== '\\' || isEsc(v, i)) continue; if (v[i + 1] === o) n++; else if (v[i + 1] === c) n--; i++; } return n; }
 export function dollars(v) { let n = 0; for (let i = 0; i < v.length; i++) if (v[i] === '$' && !isEsc(v, i)) n++; return n; }
@@ -15,7 +30,9 @@ const BS = [['\\left\\{', '\\right\\}'], ['\\left(', '\\right)'], ['\\left[', '\
 // Commands whose name, once typed, gets brace arguments.
 export const CMDS = { frac: 2, dfrac: 2, tfrac: 2, binom: 2, dbinom: 2, tbinom: 2, sqrt: 1, text: 1, textbf: 1, textit: 1, mathrm: 1, mathbf: 1, mathit: 1, mathcal: 1, mathbb: 1,
   boldsymbol: 1, operatorname: 1, hat: 1, bar: 1, vec: 1, tilde: 1, dot: 1, ddot: 1, overline: 1, underline: 1, widehat: 1, widetilde: 1, overbrace: 1, underbrace: 1, begin: 1, end: 1 };
-const AMBIG = name => Object.keys(CMDS).some(c => c !== name && c.startsWith(name));
+// Real LaTeX commands that start with a brace-taking name: after \dot we must wait (it may become \dots).
+const LONGER = ['dots', 'dotsb', 'dotsc', 'dotsi', 'dotsm', 'dotso', 'doteq', 'dotplus', 'barwedge', 'endgroup', 'endcsname', 'textsc', 'textsf', 'textsl', 'texttt', 'textup', 'textrm', 'textnormal'];
+const AMBIG = name => Object.keys(CMDS).some(c => c !== name && c.startsWith(name)) || LONGER.some(c => c.startsWith(name));
 const OPEN_LINES = [['\\[', '\\]'], ['\\(', '\\)'], ['$$', '$$'], ['{', '}'], ['(', ')'], ['[', ']']];
 
 // Tab target: inside a {...} group on this line, jump to the start of the next argument, else past the closing brace.
@@ -31,6 +48,7 @@ export function nextArg(v, s) {
 
 export function keystroke(v, s, en, k, shift = false) {
   const sel = v.slice(s, en);
+  const vp = paragraph(v, s); // counts below look only at the current paragraph, outside comments
   const st = (value, start, end = start) => ({ value, start, end });
   const put = (txt, from, to, caret) => { const value = v.slice(0, from) + txt + v.slice(to); const pos = from + txt.length; return st(value, caret ?? pos, caret ?? pos); };
   const moveTo = p => st(v, p);
@@ -59,8 +77,8 @@ export function keystroke(v, s, en, k, shift = false) {
     if (isEsc(v, s)) return null;
     if (sel) return put('$' + sel + '$', s, en);
     if (v[s - 1] === '$' && v[s] === '$' && v[s - 2] !== '$') return put('$$', s, s, s + 1);
-    if (v[s] === '$' && dollars(v) % 2 === 0) return moveTo(s + 1);
-    if (dollars(v) % 2 === 1) return null;
+    if (v[s] === '$' && dollars(vp) % 2 === 0) return moveTo(s + 1);
+    if (dollars(vp) % 2 === 1) return null;
     return put('$$', s, s, s + 1);
   }
   if (k === '|' && before(5) === '\\left' && !isEsc(v, s - 5)) return put('|\\right|', s, en, s + 1);
@@ -68,16 +86,17 @@ export function keystroke(v, s, en, k, shift = false) {
     if (v[s] === '{') return moveTo(s + 1);
     if (v[s - 1] === '{' && v[s] === '}' && /\\[A-Za-z]+$/.test(v.slice(0, s - 1))) return 'block';
   }
+  if (k === '[' && !sel && v.slice(0, s).endsWith('\\sqrt{') && v[s] === '}' && !isEsc(v, s - 6)) return st(v.slice(0, s - 1) + '[]{' + v.slice(s), s);
   if (PAIRS[k]) {
     const c = PAIRS[k];
     if (isEsc(v, s)) {
       if (k === '{' && before(6) === '\\left\\') return put('{' + sel + '\\right\\}', s, en, s + 1 + sel.length);
-      if (!sel && escBal(v, k, c) < 0) return null;
+      if (!sel && escBal(vp, k, c) < 0) return null;
       return put(k + sel + '\\' + c, s, en, s + 1 + sel.length);
     }
     if (before(5) === '\\left' && !isEsc(v, s - 5)) return put(k + sel + '\\right' + c, s, en, s + 1 + sel.length);
     if (sel) return put(k + sel + c, s, en);
-    if (bal(v, k, c) < 0) return null;
+    if (bal(vp, k, c) < 0) return null;
     if (s < v.length && !/[\s)\]}$,.;:^_=+\-\\]/.test(v[s])) return null;
     return put(k + c, s, s, s + 1);
   }
@@ -89,7 +108,7 @@ export function keystroke(v, s, en, k, shift = false) {
       return null;
     }
     if (v.slice(s, s + 7) === '\\right' + k) return moveTo(s + 7);
-    if (v[s] === k && bal(v, CLOSE[k], k) <= 0) return k === '}' ? envAfter(moveTo(s + 1), s + 1) : moveTo(s + 1);
+    if (v[s] === k && bal(vp, CLOSE[k], k) <= 0) return k === '}' ? envAfter(moveTo(s + 1), s + 1) : moveTo(s + 1);
     if (k === '}') { const r = put('}', s, s); return envAfter(r, s + 1); }
     return null;
   }

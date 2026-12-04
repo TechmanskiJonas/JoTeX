@@ -2,19 +2,10 @@
 // `tex(src, display, errs)` is injected (MathJax in the browser, a stub in tests) and returns an HTML string.
 // anchors: [{s, e, sev, n}] source ranges to outline and tag. Math wrappers carry data-s/data-e for click-to-source.
 import { esc } from '../editor/highlight.js';
+import { stripComments } from '../editor/engine.js';
 
 const OPEN = [['$$', '$$', true], ['\\[', '\\]', true], ['\\(', '\\)', false], ['$', '$', false]];
 const escAt = (v, i) => { let k = 0; while (i - 1 - k >= 0 && v[i - 1 - k] === '\\') k++; return k % 2 === 1; };
-
-// Blank out %-comments (to end of line) but keep every character offset. A % is a comment unless an odd run of backslashes precedes it.
-export function stripComments(src) {
-  let out = '', i = 0;
-  while (i < src.length) {
-    if (src[i] === '%' && !escAt(src, i)) { let j = src.indexOf('\n', i); if (j < 0) j = src.length; out += ' '.repeat(j - i); i = j; }
-    else out += src[i++];
-  }
-  return out;
-}
 
 export function render(src, { tex, errs = [], wide = false, anchors = [] }) {
   src = stripComments(src); // hide comments, keep offsets

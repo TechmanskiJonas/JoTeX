@@ -29,4 +29,9 @@ export const CASES = [
 ['tab from empty first arg', ['\\frac', 'Tab', 'b'], '\\frac{}{b|}'],
 ['tab no group indents', ['a', 'Tab', 'b'], 'a  b|'],
 ['tab nested', ['\\frac', '\\sqrt', 'x', 'Tab', 'Tab', 'y'], '\\frac{\\sqrt{x}}{y|}'],
+['dots not braced', ['\\dots'], '\\dots|'],
+['dot space braces', ['\\dot', ' ', 'x'], '\\dot{x|}'],
+['sqrt optional arg', ['\\sqrt', '[', '3', ']', '{', 'x', '}'], '\\sqrt[3]{x}|'],
+['stray $ in comment ignored', ['% cost $5', 'Enter', '$'], '% cost $5\n$|$'],
+['stray closer in earlier paragraph ignored', ['1)', 'Enter', 'Enter', '('], '1)\n\n(|)'],
 ];

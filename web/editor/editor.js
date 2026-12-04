@@ -23,7 +23,15 @@ export function createEditor(host, { value = '', label = 'LaTeX', onChange = () 
   ta.addEventListener('beforeinput', e => { // plain typing/deleting/pasting: record an undo step before the browser applies it
     if (e.inputType === 'historyUndo') { e.preventDefault(); restore(undo); }
     else if (e.inputType === 'historyRedo') { e.preventDefault(); restore(redo); }
-    else if (!e.defaultPrevented) push(e.inputType === 'insertText' ? 'type' : 'other');
+    else if (e.defaultPrevented) return;
+    else {
+      // Soft keyboards (Android/iOS) often send keydown with key "Unidentified"; run the engine from beforeinput instead.
+      const key = e.isComposing ? null : e.inputType === 'insertText' && e.data && [...e.data].length === 1 ? e.data
+        : e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph' ? 'Enter' : e.inputType === 'deleteContentBackward' ? 'Backspace' : null;
+      const r = key && keystroke(ta.value, ta.selectionStart, ta.selectionEnd, key, false);
+      if (r) { e.preventDefault(); if (r !== 'block' && r.value !== ta.value) apply(r, 'edit'); else if (r !== 'block') ta.setSelectionRange(r.start, r.end); }
+      else push(e.inputType === 'insertText' ? 'type' : 'other');
+    }
   });
   ta.addEventListener('input', () => { draw(); onChange(ta.value); });
   ta.addEventListener('keydown', e => {

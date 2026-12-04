@@ -32,6 +32,11 @@ assert.equal(await pg.evaluate(() => window.ed.value), 'hello\n', 'redo');
 await pg.evaluate(() => { window.ed.value = 'a'.repeat(30) + ' ' + 'word '.repeat(80) + '\\alpha $x$'; });
 const m = await pg.evaluate(() => { const h = document.querySelector('.jx-hl').getBoundingClientRect(), t = window.ed.el.getBoundingClientRect(); return { dh: Math.abs(h.height - t.height), sb: window.ed.el.scrollHeight - window.ed.el.clientHeight }; });
 assert.ok(m.dh <= 2 && m.sb <= 2, 'alignment ' + JSON.stringify(m));
+// soft-keyboard path: insertText fires beforeinput/input without keydown
+await pg.evaluate(() => { window.ed.value = ''; window.ed.focus(); });
+for (const ch of '$\\frac') await pg.keyboard.insertText(ch);
+await pg.keyboard.insertText('1');
+assert.equal(await pg.evaluate(() => window.ed.value), '$\\frac{1}{}$', 'beforeinput engine');
 // renderer with real MathJax
 await pg.waitForFunction(() => window.ready);
 let r = await pg.evaluate(() => window.R('Find $\\frac{1}{2}$ and \\[x^2\\] ok'));
