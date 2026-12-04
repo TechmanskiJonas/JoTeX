@@ -1,0 +1,27 @@
+// Keystroke cases from the original spec: [name, keys, expected] where | marks the caret.
+// A key string longer than one character that is not a named key is typed one character at a time.
+export const CASES = [
+['paren', ['('], '(|)'], ['step', ['(','a',')'], '(a)|'], ['frac', ['\\frac','{','1','}','{','2','}'], '\\frac{1}{2}|'],
+['$', ['$'], '$|$'], ['$step', ['$','x','$'], '$x$|'], ['$$', ['$','$'], '$$|$$'],
+['\\[', ['\\','['], '\\[|\\]'], ['\\[ step', ['\\','[','x','\\',']'], '\\[x\\]|'],
+['\\(', ['\\','(','y','\\',')'], '\\(y\\)|'], ['\\{', ['\\','{','1','\\','}'], '\\{1\\}|'],
+['\\left(', ['\\left','(','a',')'], '\\left(a\\right)|'], ['\\left[', ['\\left','['], '\\left[|\\right]'],
+['\\left\\{', ['\\left','\\','{','a','\\','}'], '\\left\\{a\\right\\}|'], ['\\left|', ['\\left','|'], '\\left||\\right|'],
+['bs left', ['\\left','(','Backspace'], '|'], ['bs disp', ['\\','[','Backspace'], '|'],
+['begin', ['\\begin','{','aligned','}'], '\\begin{aligned}\n  |\n\\end{aligned}'],
+['nested', ['$','e','^','{','-','(','a',')','}','$'], '$e^{-(a)}$|'],
+['dfrac', ['\\dfrac'], '\\dfrac{|}{}'],
+['dfrac fill', ['\\dfrac','1','ArrowRight','2','ArrowRight'], '\\dfrac{1}{2}|'],
+['frac typed brace', ['\\frac','a','}','{','b','}'], '\\frac{a}{b}|'],
+['sqrt', ['\\sqrt','x','ArrowRight','+'], '\\sqrt{x}+|'],
+['text space', ['\\text',' ','hi'], '\\text{hi|}'],
+['textbf', ['\\textbf','B'], '\\textbf{B|}'],
+['begin arrow', ['\\begin','aligned','ArrowRight'], '\\begin{aligned}\n  |\n\\end{aligned}'],
+['linebreak frac', ['\\\\frac'], '\\\\frac|'],
+['in $', ['$','\\frac','1','ArrowRight','2','ArrowRight','$'], '$\\frac{1}{2}$|'],
+['paren', ['('], '(|)'], ['\\[ step', ['\\','[','x','\\',']'], '\\[x\\]|'],
+['\\[ enter', ['\\','[','Enter','x^2'], '\\[\n  x^2|\n\\]'],
+['$$ enter', ['$','$','Enter'], '$$\n  |\n$$'],
+['plain enter', ['ab','Enter','c'], 'ab\nc|'],
+['indent kept', ['\\begin','aligned','ArrowRight','a','Enter','b'], '\\begin{aligned}\n  a\n  b|\n\\end{aligned}'],
+];
