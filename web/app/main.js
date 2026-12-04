@@ -119,12 +119,11 @@ function buildCard(p) {
   el.innerHTML = `${scratch ? '' : `<div class="chead"><h2>${esc(fx ? '' : p.id)}</h2>${fx ? `<input class="flabel" aria-label="Formula name" placeholder="Name" value="${esc(p.statement)}" ${isRemote() ? 'readonly' : ''}>` : ''}<span class="meta">${esc(p.section || '')}${p.points != null ? ` · ${p.points} pts` : ''}</span><span class="chip" data-chip></span></div>${fx ? '' : '<div class="q" data-q></div>'}`}
   <div class="panes"><div class="pane w"><div class="ed" data-ed></div><div class="mini" data-mini hidden></div></div><div class="pane p"><div class="jx-prev" data-prev aria-label="Preview of ${esc(p.id)}"></div><div class="errs" data-errs></div></div></div>
   <div class="notes" data-notes></div>`;
-  const ed = createEditor($('[data-ed]', el), { value: p.work, label: scratch ? 'LaTeX' : `Your work for ${p.id}`, placeholder: scratch ? 'Write LaTeX here. $x^2$ for inline, \\[ … \\] for display.' : 'Write your answer in LaTeX' });
+  let raf = 0;
+  const ed = createEditor($('[data-ed]', el), { onChange: v => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => onWork(p.id, v)); }, value: p.work, label: scratch ? 'LaTeX' : `Your work for ${p.id}`, placeholder: scratch ? 'Write LaTeX here. $x^2$ for inline, \\[ … \\] for display.' : 'Write your answer in LaTeX' });
   const ac = { current: null };
   const rec = { el, ed, mjReady: false }; S.cards.set(p.id, rec);
   attachMath(rec);
-  let raf = 0;
-  ed.el.addEventListener('input', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => onWork(p.id, ed.value)); });
   ed.onCaret((pos, val) => mini(rec, pos, val));
   $('[data-prev]', el).addEventListener('click', e => jumpFromPreview(p.id, e));
   $('[data-notes]', el).addEventListener('click', e => {
