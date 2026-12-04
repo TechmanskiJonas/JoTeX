@@ -82,19 +82,16 @@ html[data-mode=inline] main{overflow:visible}
 .chips button{border:1px solid var(--jx-line);background:none;border-radius:99px;padding:3px 12px;font-size:13px;min-height:30px}
 .chips button[aria-pressed=true]{background:var(--jx-ink);color:var(--jx-bg);border-color:var(--jx-ink)}
 .cards{display:flex;flex-direction:column;gap:14px;max-width:1500px;margin:0 auto}
-.cards.t-formulas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
 .card{border:1px solid var(--jx-line);border-radius:12px;padding:12px;background:var(--jx-bg);min-width:0}
 .card[hidden]{display:none}
 .t-scratch .card{border:0;padding:0}
 .chead{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .chead h2{margin:0;font-size:14px;font-weight:650}
-.flabel{flex:1;min-width:0;border:0;border-bottom:1px solid var(--jx-line);background:none;padding:2px 0;font-weight:600}
 .meta{color:var(--jx-muted);font-size:12px}
 .chip{margin-left:auto;font-size:12px;padding:1px 9px;border-radius:99px;border:1px solid var(--jx-line);color:var(--jx-muted);white-space:nowrap}
 .chip.s-error{background:#d93025;border-color:#d93025;color:#fff}.chip.s-warn{background:#c77700;border-color:#c77700;color:#fff}.chip.s-note{background:#2563eb;border-color:#2563eb;color:#fff}.chip.s-ok{background:#188038;border-color:#188038;color:#fff}
 .q{margin:2px 0 10px;font-size:15px;line-height:1.7;overflow-wrap:anywhere}
 .panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
-.t-formulas .panes{grid-template-columns:minmax(0,1fr)}
 .pane.p{border:1px dashed var(--jx-line);border-radius:6px;padding:8px 10px;min-height:96px;background:var(--jx-surface)}
 .t-scratch .panes{min-height:60vh}
 .t-scratch .jx-ed textarea{min-height:60vh}
@@ -147,7 +144,6 @@ dialog textarea,#swq{width:100%;border:1px solid var(--jx-line);border-radius:8p
   .card{border:0;break-inside:avoid;padding:4px 0}
   .pane.p{border:0;background:none;padding:0}
   .panes{display:block}
-  .cards.t-formulas{grid-template-columns:1fr 1fr!important;column-gap:18px}
-  .chip{display:none}
+    .chip{display:none}
   .jx[data-view=write] .pane.p,.jx[data-view=preview] .pane.w{display:block!important}
 }

@@ -59,6 +59,7 @@ export default {
       if (e && e.status) return json({ error: e.message }, e.status);
       console.error(e); return json({ error: 'internal error' }, 500);
     }
+    if (url.pathname === '/') return env.ASSETS.fetch(new Request(origin + '/index.html', request));
     return env.ASSETS.fetch(request);
   },
 };

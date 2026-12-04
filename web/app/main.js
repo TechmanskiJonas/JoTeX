@@ -16,7 +16,6 @@ const S = { pad: null, tex: null, texBase: null, cards: new Map(), filter: 'All'
 const ICON = {
   scratch: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3.5L11 2.5l2.5 2.5-7 7L3 13z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
   problemset: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
-  formulas: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3H5l4 5-4 5h7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>',
 };
 
 document.getElementById('app').innerHTML = `
@@ -87,6 +86,7 @@ async function openPad(id, { push = true } = {}) {
     catch (e) { if (!pad) { $('#main').innerHTML = `<p class="pad">${esc(e.message)}</p>`; return; } setStatus('error'); }
   }
   if (!pad) { $('#main').innerHTML = '<p class="pad">Pad not found.</p>'; return; }
+  if (!store.TYPES[pad.type]) pad.type = 'problemset';
   sync.stop(); S.pad = pad; S.filter = 'All'; store.setLast(id);
   if (push && location.hash !== '#/p/' + id && !embed) history.replaceState(null, '', '#/p/' + id);
   S.tex = texFor(pad); setStatus(''); buildMain(); drawRail(); $('#title').value = pad.title || '';
@@ -100,24 +100,24 @@ async function openPad(id, { push = true } = {}) {
 function progressText() {
   const p = S.pad; if (p.type === 'scratch') return '';
   const n = p.problems.filter(x => x.work.trim()).length;
-  return `${n} of ${p.problems.length} ${p.type === 'formulas' ? 'filled' : 'answered'}${p.feedback.length ? ` · ${p.feedback.length} note${p.feedback.length > 1 ? 's' : ''}` : ''}`;
+  return `${n} of ${p.problems.length} answered${p.feedback.length ? ` · ${p.feedback.length} note${p.feedback.length > 1 ? 's' : ''}` : ''}`;
 }
 
 function buildMain() {
   const pad = S.pad, main = $('#main'); S.cards.clear();
   if (compact()) { main.innerHTML = `<div class="compactcard"><div><b>${esc(pad.title)}</b><div class="muted">${esc(progressText() || TYPE_LABEL(pad))}</div></div><button class="primary" id="openPanel">Open</button></div>`; $('#openPanel').onclick = () => host.requestDisplayMode('fullscreen').catch(() => {}); sizeInline(); return; }
   const sections = [...new Set(pad.problems.map(p => p.section).filter(Boolean))];
-  main.innerHTML = `<div class="padhead">${pad.type !== 'scratch' ? `<span class="prog" id="prog">${esc(progressText())}</span>` : ''}${sections.length ? `<div class="chips" id="chips">${['All', ...sections].map(s => `<button data-sec="${esc(s)}" aria-pressed="${s === S.filter}">${esc(s)}</button>`).join('')}</div>` : ''}</div><div class="cards t-${pad.type}" id="cards"></div>${pad.type !== 'scratch' && !isRemote() ? '<div class="addwrap"><button id="addProblem">+ Add ' + (pad.type === 'formulas' ? 'formula' : 'problem') + '</button></div>' : ''}`;
+  main.innerHTML = `<div class="padhead">${pad.type !== 'scratch' ? `<span class="prog" id="prog">${esc(progressText())}</span>` : ''}${sections.length ? `<div class="chips" id="chips">${['All', ...sections].map(s => `<button data-sec="${esc(s)}" aria-pressed="${s === S.filter}">${esc(s)}</button>`).join('')}</div>` : ''}</div><div class="cards t-${pad.type}" id="cards"></div>${pad.type !== 'scratch' && !isRemote() ? '<div class="addwrap"><button id="addProblem">+ Add problem</button></div>' : ''}`;
   const host_ = $('#cards'); pad.problems.forEach(p => host_.appendChild(buildCard(p))); applyFilter();
   main.scrollTop = 0;
 }
-const TYPE_LABEL = p => store.TYPES[p.type].label;
+const TYPE_LABEL = p => (store.TYPES[p.type] || store.TYPES.problemset).label;
 const compact = () => embed && host.context.displayMode === 'inline';
 
 function buildCard(p) {
   const pad = S.pad, el = document.createElement('article'); el.className = 'card'; el.dataset.id = p.id; el.dataset.sec = p.section || '';
-  const scratch = pad.type === 'scratch', fx = pad.type === 'formulas';
-  el.innerHTML = `${scratch ? '' : `<div class="chead"><h2>${esc(fx ? '' : p.id)}</h2>${fx ? `<input class="flabel" aria-label="Formula name" placeholder="Name" value="${esc(p.statement)}" ${isRemote() ? 'readonly' : ''}>` : ''}<span class="meta">${esc(p.section || '')}${p.points != null ? ` · ${p.points} pts` : ''}</span><span class="chip" data-chip></span></div>${fx ? '' : '<div class="q" data-q></div>'}`}
+  const scratch = pad.type === 'scratch';
+  el.innerHTML = `${scratch ? '' : `<div class="chead"><h2>${esc(p.id)}</h2><span class="meta">${esc(p.section || '')}${p.points != null ? ` · ${p.points} pts` : ''}</span><span class="chip" data-chip></span></div><div class="q" data-q></div>`}
   <div class="panes"><div class="pane w"><div class="ed" data-ed></div><div class="mini" data-mini hidden></div></div><div class="pane p"><div class="jx-prev" data-prev aria-label="Preview of ${esc(p.id)}"></div><div class="errs" data-errs></div></div></div>
   <div class="notes" data-notes></div>`;
   let raf = 0;
@@ -131,7 +131,6 @@ function buildCard(p) {
     const x = e.target.closest('[data-x]'); if (x) return dismiss(p.id, x.dataset.x);
     const n = e.target.closest('[data-goto]'); if (n) jumpToAnchor(p.id, n.dataset.goto);
   });
-  const lab = $('.flabel', el); if (lab) lab.addEventListener('input', () => { p.statement = lab.value; persist(); });
   refreshCard(p.id);
   return el;
 }
@@ -236,11 +235,11 @@ $('#main').addEventListener('click', e => {
   if (e.target.id === 'addProblem') addProblemForm();
 });
 function addProblemForm() {
-  const w = $('.addwrap'); const fx = S.pad.type === 'formulas';
-  w.innerHTML = `<form class="addform"><label>${fx ? 'Name' : 'Problem statement'}<textarea rows="3" placeholder="${fx ? 'Quadratic formula' : 'Solve $x^2-5x+6=0$'}" required></textarea></label>${fx ? '' : '<label>Section (optional)<input></label>'}<div class="row"><button type="button" data-c>Cancel</button><button class="primary">Add</button></div></form>`;
+  const w = $('.addwrap');
+  w.innerHTML = `<form class="addform"><label>Problem statement<textarea rows="3" placeholder="Solve $x^2-5x+6=0$" required></textarea></label><label>Section (optional)<input></label><div class="row"><button type="button" data-c>Cancel</button><button class="primary">Add</button></div></form>`;
   const f = $('form', w); f.querySelector('textarea').focus();
-  f.querySelector('[data-c]').onclick = () => { w.innerHTML = '<button id="addProblem">+ Add ' + (fx ? 'formula' : 'problem') + '</button>'; };
-  f.onsubmit = e => { e.preventDefault(); const n = S.pad.problems.length + 1; S.pad.problems.push({ id: fx ? 'F' + n : String(n), statement: f.querySelector('textarea').value.trim(), points: null, section: f.querySelector('input')?.value.trim() || '', work: '' }); store.savePad(S.pad); buildMain(); };
+  f.querySelector('[data-c]').onclick = () => { w.innerHTML = '<button id="addProblem">+ Add problem</button>'; };
+  f.onsubmit = e => { e.preventDefault(); const n = S.pad.problems.length + 1; S.pad.problems.push({ id: String(n), statement: f.querySelector('textarea').value.trim(), points: null, section: f.querySelector('input')?.value.trim() || '', work: '' }); store.savePad(S.pad); buildMain(); };
 }
 $('#list').addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) go(r.dataset.id); });
 $('#search').addEventListener('input', drawRail);

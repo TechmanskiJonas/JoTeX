@@ -14,7 +14,6 @@ const writeIdx = a => LS.set('jotex:index', JSON.stringify(a));
 export const TYPES = {
   scratch: { label: 'Scratchpad', hint: 'Blank LaTeX with live preview' },
   problemset: { label: 'Problem set', hint: 'Problems with a pad each' },
-  formulas: { label: 'Formula sheet', hint: 'Printable cheat sheet' },
 };
 
 export function listPads() {
