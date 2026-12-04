@@ -1,11 +1,11 @@
 // Pad data model + operations. Pure functions over a `store` ({ load, save, remove }) so they run in a
-// Durable Object, in tests, and anywhere else. A "pad" is the single document type: scratch, problemset or formulas.
+// Durable Object, in tests, and anywhere else. A "pad" is the single document type: scratch or problemset.
 
 export const LIMITS = {
   title: 200, problems: 100, statement: 8000, work: 30000, section: 80, anchor: 2000, message: 4000,
   feedback: 400, macros: 4000, writesPerMinute: 120, ttlDays: 30,
 };
-export const TYPES = ['scratch', 'problemset', 'formulas'];
+export const TYPES = ['scratch', 'problemset'];
 export const SEVERITIES = ['error', 'warn', 'note', 'ok'];
 export class PadError extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 
