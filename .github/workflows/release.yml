@@ -1,0 +1,12 @@
+name: Release
+on:
+  push: { tags: ['v*'] }
+permissions: { contents: write }
+jobs:
+  skill-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/build-skill-zip.sh
+      - uses: softprops/action-gh-release@v2
+        with: { files: dist/jotex-tutor.zip, generate_release_notes: true }

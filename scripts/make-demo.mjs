@@ -1,0 +1,31 @@
+// Records docs/img/demo.gif: typing with the smart editor, then AI feedback landing. Needs ffmpeg.
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir, readdir } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+const root = new URL('../web/', import.meta.url).pathname, tmp = '/tmp/jotex-demo';
+await mkdir(tmp, { recursive: true });
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const srv = createServer(async (q, r) => { try { let p = q.url.split('?')[0].split('#')[0]; if (p === '/') p = '/index.html'; r.setHeader('content-type', types[extname(p)] || 'text/plain'); r.end(await readFile(join(root, p))); } catch { r.statusCode = 404; r.end(); } });
+await new Promise(r => srv.listen(0, r));
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1100, height: 640 }, recordVideo: { dir: tmp, size: { width: 1100, height: 640 } } });
+const pg = await ctx.newPage();
+const ws = { title: 'Calculus warm-up', problems: [{ id: '1a', section: 'Derivatives', statement: 'Differentiate $f(x)=x^2\\sin x$.' }, { id: '1b', section: 'Derivatives', statement: 'Find $\\frac{d}{dx}e^{3x}$.' }] };
+await pg.goto(`http://localhost:${srv.address().port}/#/j/` + encodeURIComponent(JSON.stringify(ws)));
+await pg.waitForFunction(() => document.querySelector('.card .jx-prev'));
+await pg.waitForTimeout(900);
+await pg.locator('.card').first().locator('textarea').click();
+await pg.keyboard.type("$f'(x)=2x\\sin x+\\dfrac", { delay: 85 });
+await pg.keyboard.type('x^2', { delay: 85 }); await pg.keyboard.press('Tab'); await pg.keyboard.type('\\cos x', { delay: 85 });
+await pg.waitForTimeout(1200);
+await pg.evaluate(() => { const { S, store, openPad } = window.__jotex; S.pad.feedback.push({ id: 'f_1', problem_id: '1a', anchor: '+\\dfrac{x^2}{\\cos x}', severity: 'error', message: 'The derivative of $\\sin x$ is not $\\cos x$ in a denominator. Which rule gives $x^2\\cdot(\\sin x)\'$?', t: 1 }, { id: 'f_2', problem_id: '1a', anchor: '2x\\sin x', severity: 'ok', message: 'Good: the product rule starts with $(x^2)\'=2x$.', t: 2 }); store.savePad(S.pad, { touch: false }); return openPad(S.pad.id); });
+await pg.waitForTimeout(2600);
+await pg.locator('.note .num').first().click();
+await pg.waitForTimeout(1800);
+await ctx.close(); await b.close(); srv.close();
+const vid = (await readdir(tmp)).filter(f => f.endsWith('.webm')).sort().pop();
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(tmp, vid), '-vf', 'fps=10,scale=900:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=96[p];[s1][p]paletteuse=dither=bayer:bayer_scale=4', new URL('../docs/img/demo.gif', import.meta.url).pathname]);
+console.log('wrote docs/img/demo.gif');

@@ -1,0 +1,28 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Unit tests (engine, renderer, model, packaging)
+        run: npm test
+      - name: Browser tests (editor, app at three widths)
+        run: npm run test:e2e
+      - name: Worker tests (REST, MCP, fake MCP Apps host)
+        run: npm run test:worker
+      - name: Build skill zip
+        run: npm run build:skill
+      - uses: actions/upload-artifact@v4
+        with: { name: jotex-tutor-skill, path: dist/jotex-tutor.zip }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: /tmp/jotex-shots, if-no-files-found: ignore }
