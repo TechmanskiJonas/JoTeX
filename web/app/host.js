@@ -19,7 +19,7 @@ export function createHost() {
     on(n, f) { (listeners[n] ||= []).push(f); },
     get context() { return ctx; },
     async init() {
-      const r = await request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'JoTeX', version: '0.1.0' }, clientInfo: { name: 'JoTeX', version: '0.1.0' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } });
+      const r = await request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'JoTeX', version: '0.3.0' }, clientInfo: { name: 'JoTeX', version: '0.1.0' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } });
       ctx = r.hostContext || {}; this.hostInfo = r.hostInfo || {}; notify('ui/notifications/initialized', {}); emit('context', ctx); return r;
     },
     callTool: (name, args) => request('tools/call', { name, arguments: args }),

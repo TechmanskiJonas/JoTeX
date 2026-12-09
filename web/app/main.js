@@ -9,7 +9,7 @@ import * as store from './store.js';
 import { createHost } from './host.js';
 
 const embed = document.body.dataset.embed === '1';
-const VERSION = '0.2.0', REPO = 'https://github.com/TechmanskiJonas/JoTeX';
+const VERSION = '0.3.0', REPO = 'https://github.com/TechmanskiJonas/JoTeX';
 const recentErrors = []; // last few script errors, included (opt-out) in feedback
 const noteErr = m => { recentErrors.push(String(m).slice(0, 200)); if (recentErrors.length > 5) recentErrors.shift(); };
 window.addEventListener('error', e => noteErr(e.message)); window.addEventListener('unhandledrejection', e => noteErr(e.reason?.message || e.reason));

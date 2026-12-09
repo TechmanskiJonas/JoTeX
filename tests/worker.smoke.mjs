@@ -11,7 +11,11 @@ const stop = () => proc.kill('SIGTERM');
 process.on('exit', stop);
 try {
   for (let i = 0; i < 240; i++) { try { if ((await fetch(base + '/embed')).ok) break; } catch {} await new Promise(r => setTimeout(r, 500)); if (i === 239) throw new Error('wrangler did not start\n' + log); }
-  for (const path of ['/index.html', '/embed.html', '/app/main.js', '/vendor/tex-svg.js']) assert.equal((await fetch(base + path)).status, 200, path);
+  for (const path of ['/index.html', '/embed.html', '/app/main.js', '/vendor/tex-svg.js', '/about', '/privacy', '/icon.svg', '/icon-512.png', '/shots/1-worksheet.png']) assert.equal((await fetch(base + path)).status, 200, path);
+  { const r = await fetch(base + '/.well-known/mcp/server-card.json'); assert.equal(r.status, 200, 'server card');
+    const c = await r.json(); assert.equal(c.serverInfo.name, 'jotex'); assert.equal(c.authentication.required, false);
+    assert.ok(c.tools.some(t => t.name === 'create_worksheet') && !c.tools.some(t => t.name.startsWith('jotex_')), 'server card lists model tools only'); }
+  assert.equal((await fetch(base + '/.well-known/openai-apps-challenge')).status, 404, 'no challenge until the variable is set');
   const root = await fetch(base + '/'); assert.equal(root.status, 200, 'GET / serves the app'); assert.match(await root.text(), /<title>JoTeX/);
   const rpc = async (method, params, id = 1) => (await (await fetch(base + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id, method, params }) })).json());
   const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } });

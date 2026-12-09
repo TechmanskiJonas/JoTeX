@@ -8,13 +8,18 @@ A realtime LaTeX scratchpad and practice worksheet that lives next to your AI ch
 
 ## Install (pick one, no cloning, no editing files)
 
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_JoTeX-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=jotex&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fjotex.jonas4.workers.dev%2Fmcp%22%7D) [![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=jotex&config=eyJ1cmwiOiJodHRwczovL2pvdGV4LmpvbmFzNC53b3JrZXJzLmRldi9tY3AifQ%3D%3D)
+
 | Where | One step |
 |---|---|
-| **Claude** (web, desktop, mobile) | Customize → Connectors → **Add custom connector** → paste `https://jotex.jonas4.workers.dev/mcp` → **No sign-in**. Then say: *"Open a JoTeX scratchpad"* or *"Make me a worksheet on integration by parts."* |
-| **Claude Code** | `/plugin marketplace add TechmanskiJonas/JoTeX` then `/plugin install jotex@jotex` (adds the connector and the tutor skill). The terminal cannot show the panel, so tool results include a link that opens in a browser tab. |
+| **Claude** (web, desktop, mobile) | [Settings → Connectors](https://claude.ai/customize/connectors) → **Add custom connector** → paste `https://jotex.jonas4.workers.dev/mcp` → **No sign-in**. Then say: *"Open a JoTeX scratchpad"* or *"Make me a worksheet on integration by parts."* |
+| **Claude Code** | `/plugin marketplace add TechmanskiJonas/JoTeX` then `/plugin install jotex@jotex` (connector plus the tutor skill). Connector only: `claude mcp add --transport http jotex https://jotex.jonas4.workers.dev/mcp`. The terminal cannot show the panel, so tool results include a link that opens in a browser tab. |
+| **ChatGPT** | Settings → Apps → Advanced settings → turn on **Developer mode**, then create an app with the URL and no authentication. |
 | **Claude skill only** | Download `jotex-tutor.zip` from [Releases](../../releases), then Customize → Skills → upload. Pair it with the connector for the full loop. |
-| **Other MCP clients** | Add the same URL as a remote (Streamable HTTP) server. Clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) show the panel; others get text plus a link. |
-| **No setup at all** | Open the live demo. Scratchpad works offline in your browser. Worksheets load from a link. |
+| **Other MCP clients** | Add the same URL as a remote (Streamable HTTP) server. It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.TechmanskiJonas/jotex) as `io.github.TechmanskiJonas/jotex`. Clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) show the panel; others get text plus a link. |
+| **No setup at all** | Open the [live demo](https://techmanskijonas.github.io/JoTeX/). Scratchpad works offline in your browser. Worksheets load from a link. |
+
+[About](https://jotex.jonas4.workers.dev/about) · [Privacy](https://jotex.jonas4.workers.dev/privacy) · [Report a problem](https://github.com/TechmanskiJonas/JoTeX/issues/new)
 
 ## What you get
 
@@ -81,7 +86,7 @@ Deploy your own copy: connect the repo to Cloudflare Workers (or run `npx wrangl
 
 ## Status
 
-Tested: the keystroke cases, renderer, Worker REST and MCP endpoints, and the panel inside a sandboxed iframe against a fake MCP Apps host (theme variables, live feedback, Check my work, inline-to-fullscreen). **Not yet verified in the real Claude app or ChatGPT**; the protocol follows the MCP Apps spec (2026-01-26), but each client has quirks. Please open an issue with what you see.
+Tested in CI: the keystroke cases, renderer, Worker REST and MCP endpoints, and the panel inside a sandboxed iframe against a fake MCP Apps host (theme variables, live feedback, Check my work, inline-to-fullscreen). Used in the Claude web and desktop apps. **Not yet verified in ChatGPT**; the server sends both the MCP Apps metadata and the ChatGPT Apps SDK aliases. Please open an issue with what you see.
 
 ## License
 

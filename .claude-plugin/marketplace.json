@@ -7,7 +7,7 @@
       "name": "jotex",
       "source": "./plugin",
       "description": "Realtime LaTeX scratchpad and practice worksheets. Adds the JoTeX connector and the jotex-tutor skill.",
-      "version": "0.1.0",
+      "version": "0.3.0",
       "category": "education",
       "tags": ["latex", "math", "tutoring"]
     }
