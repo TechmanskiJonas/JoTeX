@@ -136,14 +136,14 @@ function buildCard(p) {
   const pad = S.pad, el = document.createElement('article'); el.className = 'card'; el.dataset.id = p.id; el.dataset.sec = p.section || '';
   const scratch = pad.type === 'scratch';
   el.innerHTML = `${scratch ? '' : `<div class="chead"><h2>${esc(p.id)}</h2><span class="meta">${esc(p.section || '')}${p.points != null ? `${p.section ? ' · ' : ''}${p.points} pts` : ''}</span><span class="chip" data-chip></span></div><div class="q" data-q></div>`}
-  <div class="panes"><div class="pane w"><div class="blk"><button class="icon sm" data-blkbtn aria-label="Code actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="12.5" cy="8" r="1.3" fill="currentColor"/></svg></button><div class="menu right" data-blkmenu role="menu" hidden>
+  <div class="panes"><div class="pane w"><div class="ph"><span>LaTeX</span><div class="blk"><button class="icon sm" data-blkbtn aria-label="Code actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="12.5" cy="8" r="1.3" fill="currentColor"/></svg></button><div class="menu right" data-blkmenu role="menu" hidden>
     <button role="menuitem" data-b="copy">Copy</button><button role="menuitem" data-b="download">Download</button>
     <button role="menuitem" data-b="undo">Undo</button><button role="menuitem" data-b="redo">Redo</button>
     <button role="menuitem" data-b="all">Select all</button><button role="menuitem" data-b="clear">Clear</button>
-    <button role="menuitemcheckbox" data-b="nums" aria-checked="${lineNums()}">Line numbers</button></div></div><div class="ed" data-ed></div><div class="mini" data-mini hidden></div></div><div class="pane p"><div class="jx-prev" data-prev aria-label="Preview of ${esc(p.id)}"></div><div class="errs" data-errs></div></div></div>
+    <button role="menuitemcheckbox" data-b="nums" aria-checked="${lineNums()}">Line numbers</button></div></div></div><div class="ed" data-ed></div><div class="mini" data-mini hidden></div></div><div class="pane p"><div class="ph"><span>Preview</span></div><div class="jx-prev" data-prev aria-label="Preview of ${esc(p.id)}"></div><div class="errs" data-errs></div></div></div>
   <div class="notes" data-notes></div>`;
   let raf = 0;
-  const ed = createEditor($('[data-ed]', el), { onChange: v => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => onWork(p.id, v)); }, value: p.work, label: scratch ? 'LaTeX' : `Answer ${p.id}`, placeholder: 'LaTeX', lineNumbers: lineNums() });
+  const ed = createEditor($('[data-ed]', el), { onChange: v => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => onWork(p.id, v)); }, value: p.work, label: scratch ? 'LaTeX' : `Answer ${p.id}`, placeholder: '', lineNumbers: lineNums() });
   const rec = { el, ed, mjReady: false }; S.cards.set(p.id, rec);
   ed.el.addEventListener('focus', () => { S.lastEd = ed; });
   menu($('[data-blkbtn]', el), $('[data-blkmenu]', el));
