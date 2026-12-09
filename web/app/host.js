@@ -2,7 +2,7 @@
 export function createHost() {
   const pending = new Map(); let id = 0, ctx = {}, resolveCtx; const listeners = {};
   const send = m => window.parent.postMessage({ jsonrpc: '2.0', ...m }, '*');
-  const request = (method, params) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); send({ id: i, method, params }); });
+  const request = (method, params, ms = 15000) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); send({ id: i, method, params }); setTimeout(() => { if (pending.delete(i)) rej(new Error('timeout')); }, ms); });
   const notify = (method, params) => send({ method, params });
   const emit = (n, p) => (listeners[n] || []).forEach(f => f(p));
   window.addEventListener('message', e => {
@@ -23,7 +23,7 @@ export function createHost() {
       ctx = r.hostContext || {}; this.hostInfo = r.hostInfo || {}; notify('ui/notifications/initialized', {}); emit('context', ctx); return r;
     },
     callTool: (name, args) => request('tools/call', { name, arguments: args }),
-    sendMessage: text => request('ui/message', { role: 'user', content: { type: 'text', text } }),
+    sendMessage: text => request('ui/message', { role: 'user', content: [{ type: 'text', text }] }).then(r => { if (r && r.isError) throw new Error('rejected'); return r; }),
     updateModelContext: text => request('ui/update-model-context', { content: [{ type: 'text', text }] }).catch(() => {}),
     requestDisplayMode: mode => request('ui/request-display-mode', { mode }),
     openLink: url => request('ui/open-link', { url }),

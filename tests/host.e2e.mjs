@@ -22,7 +22,8 @@ window.addEventListener('message', async e => {
   if (m.method === 'ui/initialize') reply(m.id, { protocolVersion: '2026-01-26', hostInfo: { name: 'fake', version: '0' }, hostCapabilities: {}, hostContext: ctx() });
   else if (m.method === 'ui/notifications/initialized') f.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: window.TOOL_RESULT }, '*');
   else if (m.method === 'tools/call') { const r = await fetch('${BASE}/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: m.params }) }).then(r => r.json()); reply(m.id, r.result); }
-  else if (m.method === 'ui/message' || m.method === 'ui/update-model-context' || m.method === 'ui/open-link') reply(m.id, {});
+  else if (m.method === 'ui/message') { if (!Array.isArray(m.params.content)) f.contentWindow.postMessage({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'content must be an array' } }, '*'); else reply(m.id, {}); }
+  else if (m.method === 'ui/update-model-context' || m.method === 'ui/open-link') reply(m.id, {});
   else if (m.method === 'ui/request-display-mode') { window.mode = m.params.mode; reply(m.id, { mode: m.params.mode }); f.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: { displayMode: window.mode } }, '*'); }
 });
 window.load = (html) => { f.srcdoc = html; };
@@ -51,7 +52,8 @@ assert.ok(await fr.locator('.jx-hl .fx.s-ok').count() > 0, 'underline from AI no
 // Check my work -> ui/message with the worksheet id
 await fr.locator('#check').click();
 await pg.waitForFunction(() => window.log.some(m => m.method === 'ui/message'));
-const msg = await pg.evaluate(() => window.log.find(m => m.method === 'ui/message').params.content.text); assert.ok(msg.includes(padId), 'message names the worksheet');
+await fr.locator('#status', { hasText: /^Sent$/ }).waitFor({ timeout: 5000 });
+const msg = await pg.evaluate(() => window.log.find(m => m.method === 'ui/message').params.content[0].text); assert.ok(msg.includes(padId), 'message names the worksheet');
 assert.ok(await pg.evaluate(() => window.log.some(m => m.method === 'ui/update-model-context')), 'model context updated');
 await pg.screenshot({ path: (process.env.SHOTS || '/tmp/jotex-shots') + '/host-panel.png' });
 // feedback opens a pre-filled GitHub issue through the host
