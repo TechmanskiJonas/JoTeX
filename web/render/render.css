@@ -5,7 +5,7 @@
 .jx-prev .bad{color:#d93025;font-family:ui-monospace,monospace;font-size:.9em}
 .jx-prev .open{color:#c77700;font-family:ui-monospace,monospace}
 .s-error{--sev:#d93025}.s-warn{--sev:#c77700}.s-note{--sev:#2563eb}.s-ok{--sev:#188038}
-.jx-prev .fp{background:color-mix(in srgb,var(--sev) 14%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--sev) 55%,transparent);border-radius:3px}
-.jx-prev div.fp{display:block;margin:.2em 0}
-.jx-prev .tg{font:600 9.5px/1.3 system-ui,sans-serif;color:#fff;background:var(--sev);border-radius:3px;padding:0 3px;margin-left:2px;vertical-align:super}
-.jx-prev .jump{outline:2px solid var(--jx-ink,#1a1a1a);outline-offset:2px;border-radius:3px}
+.jx-prev .fp{box-shadow:0 0 0 1px color-mix(in srgb,var(--sev) 70%,transparent);border-radius:0}
+.jx-prev div.fp{display:block;margin:.3em 0;position:relative}
+.jx-prev .tg{font:600 9px/12px system-ui,sans-serif;color:#fff;background:var(--sev);border-radius:2px;padding:0 3px;margin-left:3px;vertical-align:super}
+.jx-prev .jump{outline:2px solid var(--jx-ink,#1a1a1a);outline-offset:2px;border-radius:0}
