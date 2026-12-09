@@ -132,7 +132,14 @@ main:has(.t-scratch) .padhead:empty{display:none}
 .addform textarea,.addform input{border:1px solid var(--jx-line);border-radius:6px;padding:8px;background:var(--jx-bg);color:var(--jx-ink)}
 .actions{display:flex;gap:8px;justify-content:flex-end;align-items:center}
 .addform button:not(.primary),dialog button:not(.primary):not(.icon){border:1px solid var(--jx-line);background:none;border-radius:var(--jx-radius);padding:8px 14px;min-height:36px}
-.compactcard{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid var(--jx-line);border-radius:12px;padding:12px 14px}
+html[data-mode=inline] main{padding:0;flex:none}
+.compactcard{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.compactcard .ic{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid var(--jx-line);border-radius:8px;color:var(--jx-muted)}
+.compactcard .ic svg{width:16px;height:16px}
+.cc-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cc-t b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-t span{font-size:12.5px;color:var(--jx-muted)}
+.compactcard .primary{min-height:32px;padding:6px 16px;font-size:13.5px}
 html[data-mode=inline] .rail,html[data-mode=inline] .bar,html[data-mode=inline] .scrim{display:none!important}
 html[data-mode=inline] .jx{grid-template-columns:1fr}
 dialog{border:1px solid var(--jx-line);border-radius:14px;background:var(--jx-bg);color:var(--jx-ink);padding:14px;width:min(520px,calc(100vw - 24px));box-shadow:0 20px 60px rgba(0,0,0,.3)}
