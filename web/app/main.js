@@ -141,7 +141,7 @@ const compact = () => embed && host.context.displayMode === 'inline';
 function buildCard(p) {
   const pad = S.pad, el = document.createElement('article'); el.className = 'card'; el.dataset.id = p.id; el.dataset.sec = p.section || '';
   const scratch = pad.type === 'scratch';
-  el.innerHTML = `${scratch ? '' : `<div class="chead"><h2>${esc(p.id)}</h2><span class="meta">${esc(p.section || '')}${p.points != null ? `${p.section ? ' · ' : ''}${p.points} pts` : ''}</span><span class="chip" data-chip></span></div><div class="q" data-q></div>`}
+  el.innerHTML = `${scratch ? '' : `<div class="chead"><h2>${esc(p.id)}</h2><span class="meta">${esc(p.section || '')}${p.points != null ? `${p.section ? ' · ' : ''}${p.points} pts` : ''}</span></div><div class="q" data-q></div>`}
   <div class="panes"><div class="pane w"><div class="ph"><span>LaTeX</span><div class="blk"><button class="icon sm" data-blkbtn aria-label="Code actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="12.5" cy="8" r="1.3" fill="currentColor"/></svg></button><div class="menu right" data-blkmenu role="menu" hidden>
     <button role="menuitem" data-b="copy">Copy</button><button role="menuitem" data-b="download">Download</button>
     <button role="menuitem" data-b="undo">Undo</button><button role="menuitem" data-b="redo">Redo</button>
@@ -183,11 +183,12 @@ function refreshCard(pid) {
     if (q) q.innerHTML = render(p.statement, { tex, wide: true });
   } else { prev.innerHTML = ''; if (q) q.textContent = p.statement; }
   $('[data-errs]', el).textContent = errs[0] || '';
-  const top = fb.reduce((m, f) => Math.max(m, sevRank[f.severity] ?? 1), -1), chip = $('[data-chip]', el);
-  if (chip) { const nn = fb.filter(f => f.severity !== 'ok').length; chip.className = 'chip ' + (nn ? 's-' + (top >= 3 ? 'error' : top === 2 ? 'warn' : 'note') : fb.length ? 's-ok' : ''); chip.textContent = nn ? String(nn) : fb.length ? '✓' : ''; chip.hidden = !fb.length; }
-  $('[data-notes]', el).innerHTML = an.map(x => `<div class="note s-${x.sev}"><button class="num" data-goto="${esc(x.id)}" aria-label="Jump to note ${x.n} in your work">${x.n}</button><div class="jx-prev">${tex ? render(String(x.message || ''), { tex }) : esc(x.message)}${x.anchor && x.s < 0 ? ' <span class="lost">(text changed)</span>' : ''}</div><button class="x" data-x="${esc(x.id)}" aria-label="Dismiss note ${x.n}">✕</button></div>`).join('');
+    $('[data-notes]', el).innerHTML = an.map(x => `<div class="note s-${x.sev}"><button class="num" data-goto="${esc(x.id)}" aria-label="Jump to note ${x.n} in your work">${x.n}</button><div class="jx-prev">${noteHtml(x.message, tex)}${x.anchor && x.s < 0 ? ' <span class="lost">(text changed)</span>' : ''}</div><button class="x" data-x="${esc(x.id)}" aria-label="Dismiss note ${x.n}">✕</button></div>`).join('');
   const pr = $('#prog'); if (pr) pr.textContent = progressText();
 }
+
+// Note text: LaTeX renders; `backticks` show as code.
+function noteHtml(msg, tex) { return String(msg || '').split('`').map((s, i) => i % 2 ? `<code>${esc(s)}</code>` : tex ? render(s, { tex }) : esc(s)).join(''); }
 
 function onWork(pid, text) {
   const p = S.pad.problems.find(x => x.id === pid); if (!p || p.work === text) return;
