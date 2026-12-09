@@ -114,7 +114,7 @@ html[data-mode=inline] main{overflow:visible}
 .addform label{display:grid;gap:4px;font-size:13px;color:var(--jx-muted)}
 .addform textarea,.addform input{border:1px solid var(--jx-line);border-radius:6px;padding:8px;background:var(--jx-bg);color:var(--jx-ink)}
 .actions{display:flex;gap:8px;justify-content:flex-end;align-items:center}
-.addform button:not(.primary),dialog button:not(.primary){border:1px solid var(--jx-line);background:none;border-radius:var(--jx-radius);padding:8px 14px;min-height:36px}
+.addform button:not(.primary),dialog button:not(.primary):not(.icon){border:1px solid var(--jx-line);background:none;border-radius:var(--jx-radius);padding:8px 14px;min-height:36px}
 .compactcard{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid var(--jx-line);border-radius:12px;padding:12px 14px}
 html[data-mode=inline] .rail,html[data-mode=inline] .bar,html[data-mode=inline] .scrim{display:none!important}
 html[data-mode=inline] .jx{grid-template-columns:1fr}
