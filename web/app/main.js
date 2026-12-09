@@ -1,4 +1,5 @@
 import { createEditor } from '../editor/editor.js';
+import { mathWrap } from '../editor/engine.js';
 import { attachComplete } from '../editor/complete.js';
 import { render, anchorsFor } from '../render/render.js';
 import { loadMathJax } from '../render/mathjax.js';
@@ -68,7 +69,7 @@ document.getElementById('app').innerHTML = `
   <p id="fbStatus" class="fbstatus" role="status" aria-live="polite"></p>
   <div class="actions"><button type="button" id="fbCancel">Cancel</button><button type="button" class="primary" id="fbSend">Open on GitHub</button></div>
 </form></dialog>
-<dialog id="ref" class="sheet" aria-label="LaTeX reference"><div class="sheet-top"><input id="refq" type="search" placeholder="Search" aria-label="Search LaTeX reference"><button class="icon" id="refClose" aria-label="Close">✕</button></div><div id="refl" class="refl"></div></dialog>
+<dialog id="ref" class="sheet" aria-label="LaTeX reference"><div class="sheet-top"><input id="refq" type="search" placeholder="Search" aria-label="Search LaTeX reference"><button class="icon" id="refClose" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div><div id="refl" class="refl"></div></dialog>
 <dialog id="macros" aria-label="Macros"><form><h3>Macros</h3><textarea id="macroText" rows="6" spellcheck="false" placeholder="\\newcommand{\\R}{\\mathbb{R}}"></textarea><div class="actions"><button type="button" id="macroCancel">Cancel</button><button type="button" class="primary" id="macroSave">Save</button></div></form></dialog>`;
 
 // ---------- helpers ----------
@@ -335,7 +336,7 @@ function openRef() {
   $('#refq').focus();
 }
 function insertSnippet(ed, snip) {
-  const s = ed.el.selectionStart, e = ed.el.selectionEnd, c = snip.indexOf('#'), text = snip.replace('#', '');
+  const s = ed.el.selectionStart, e = ed.el.selectionEnd; snip = mathWrap(ed.value, s, snip); const c = snip.indexOf('#'), text = snip.replace('#', '');
   ed.replaceRange(s, e, text, s + (c < 0 ? text.length : c)); ed.el.focus();
 }
 $('#refBtn').onclick = () => $('#ref').open ? $('#ref').close() : openRef();

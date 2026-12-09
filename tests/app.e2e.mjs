@@ -71,7 +71,8 @@ for (const [w, h, scheme] of [[1280, 800, 'light'], [800, 700, 'light'], [390, 7
   await pg.locator('.t-scratch textarea').click(); await pg.keyboard.press('End');
   await pg.locator('#refBtn').click(); await pg.waitForSelector('#ref[open] .refi svg');
   await pg.locator('#refq').fill('fraction'); await pg.locator('.refi').first().click();
-  assert.equal(await pg.locator('.t-scratch textarea').inputValue(), '$x^2$\\frac{}{}', 'snippet inserted');
+  assert.equal(await pg.locator('.t-scratch textarea').inputValue(), '$x^2$ $\\frac{}{}$', 'snippet inserted, wrapped in math');
+  { const d = await pg.evaluate(() => { const b = document.querySelector('#refClose').getBoundingClientRect(), s = document.querySelector('#refClose svg').getBoundingClientRect(); return [Math.abs((b.left + b.width / 2) - (s.left + s.width / 2)), Math.abs((b.top + b.height / 2) - (s.top + s.height / 2))]; }); assert.ok(d[0] < 1.5 && d[1] < 1.5, 'reference close icon centered: ' + d); }
   await pg.screenshot({ path: `${out}/reference-1280.png` });
   await pg.locator('#refClose').click();
   // Ctrl+S

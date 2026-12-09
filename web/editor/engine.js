@@ -145,3 +145,35 @@ export function applyKey(state, key, shift = false) {
   }
   return state;
 }
+
+// True when position s is inside math: $..$, $$..$$, \(..\), \[..\] or a top-level math environment.
+const MATH_ENVS = /^(equation|equation\*|align|align\*|gather|gather\*|multline|multline\*|eqnarray|eqnarray\*|displaymath|math)$/;
+export function inMath(v, s) {
+  const t = stripComments(v.slice(0, s)); let mode = null; const envs = [];
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === '\\') {
+      const n = t[i + 1];
+      if (!mode && (n === '(' || n === '[')) { mode = n; i++; continue; }
+      if ((mode === '(' && n === ')') || (mode === '[' && n === ']')) { mode = null; i++; continue; }
+      const b = /^\\(begin|end)\{([^}]*)\}/.exec(t.slice(i));
+      if (b && MATH_ENVS.test(b[2]) && (!mode || mode === 'env')) {
+        if (b[1] === 'begin') { envs.push(b[2]); mode = 'env'; } else { envs.pop(); if (!envs.length) mode = null; }
+        i += b[0].length - 1; continue;
+      }
+      i++; continue;
+    }
+    if (t[i] === '$') {
+      const dd = t[i + 1] === '$';
+      if (!mode) { mode = dd ? '$$' : '$'; if (dd) i++; }
+      else if (mode === '$$' && dd) { mode = null; i++; }
+      else if (mode === '$') mode = null;
+    }
+  }
+  return mode !== null;
+}
+// Wrap a math snippet in $..$ (or \[..\] if multi-line) when it is inserted outside math.
+export function mathWrap(v, s, snip) {
+  if (/^(\$|\\\[|\\\(|\\text)/.test(snip) || inMath(v, s)) return snip;
+  if (snip.includes('\n')) return '\\[\n' + snip.replace(/^/gm, '  ') + '\n\\]';
+  return (v[s - 1] === '$' ? ' ' : '') + '$' + snip + '$' + (v[s] === '$' ? ' ' : '');
+}
