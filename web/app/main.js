@@ -184,7 +184,7 @@ function refreshCard(pid) {
     if (q) q.innerHTML = render(p.statement, { tex, wide: true });
   } else { prev.innerHTML = ''; if (q) q.textContent = p.statement; }
   $('[data-errs]', el).textContent = errs[0] || '';
-    $('[data-notes]', el).innerHTML = an.map(x => `<div class="note s-${x.sev}"><button class="num" data-goto="${esc(x.id)}" aria-label="Jump to note ${x.n} in your work">${x.n}</button><div class="jx-prev">${noteHtml(x.message, tex)}${x.anchor && x.s < 0 ? ' <span class="lost">(text changed)</span>' : ''}</div><button class="x" data-x="${esc(x.id)}" aria-label="Dismiss note ${x.n}">✕</button></div>`).join('');
+    $('[data-notes]', el).innerHTML = an.map(x => `<div class="note s-${x.sev}"><button class="num" data-goto="${esc(x.id)}" aria-label="Jump to note ${x.n} in your work">${x.n}</button><div class="jx-prev">${noteHtml(x.message, tex)}${x.anchor && x.s < 0 ? ' <span class="lost">(text changed)</span>' : ''}</div><button class="x" data-x="${esc(x.id)}" aria-label="Dismiss note ${x.n}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>`).join('');
   const pr = $('#prog'); if (pr) pr.textContent = progressText();
 }
 
