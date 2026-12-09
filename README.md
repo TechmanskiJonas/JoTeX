@@ -36,7 +36,7 @@ A realtime LaTeX scratchpad and practice worksheet that lives next to your AI ch
 4. The AI calls `add_feedback`. Notes appear live; no page reload.
 5. You fix, repeat, or ask for harder problems (`add_problems`).
 
-Tools: `open_scratchpad`, `create_worksheet`, `get_work`, `add_feedback`, `clear_feedback`, plus `add_problems` and `open_pad`. The panel uses a few app-only tools that are hidden from the model.
+Tools: `open_scratchpad`, `create_worksheet`, `get_work`, `add_feedback`, `clear_feedback`, plus `add_problems`, `seed_work` (pre-fill answer boxes; never overwrites student work without consent) and `open_pad`. The panel uses a few app-only tools that are hidden from the model.
 
 ## Architecture
 

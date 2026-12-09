@@ -24,6 +24,10 @@ try {
   let r = await fetch(`${base}/api/pads/${id}/work/P1`, { method: 'PUT', body: JSON.stringify({ text: '$2x+1$' }) }); assert.equal(r.status, 200);
   const gw = (await rpc('tools/call', { name: 'get_work', arguments: { worksheet_id: id } })).result;
   assert.match(gw.content[0].text, /\$2x\+1\$/);
+  const sw = (await rpc('tools/call', { name: 'seed_work', arguments: { worksheet_id: id, items: [{ problem_id: '2', work: '$\\int$' }] } })).result;
+  assert.ok(!sw.isError && sw.structuredContent.seeded[0] === '2', 'seed_work: ' + JSON.stringify(sw));
+  const sw2 = (await rpc('tools/call', { name: 'seed_work', arguments: { worksheet_id: id, items: [{ problem_id: '2', work: 'other' }] } })).result;
+  assert.ok(sw2.isError, 'seed_work refuses overwrite');
   const af = (await rpc('tools/call', { name: 'add_feedback', arguments: { worksheet_id: id, items: [{ problem_id: 'P1', anchor: '+1', severity: 'error', message: 'Where does $+1$ come from?' }] } })).result;
   assert.ok(!af.isError, JSON.stringify(af));
   const pad = await (await fetch(`${base}/api/pads/${id}`)).json(); assert.equal(pad.feedback.length, 1); assert.equal(pad.feedback[0].anchor, '+1');
