@@ -26,6 +26,7 @@ export const TOOLS = [
   { name: 'add_feedback', title: 'Add feedback', description: 'Attach anchored notes to the student\'s work. `anchor` must be an exact substring of their raw LaTeX (copy it from get_work); it is underlined in their editor and outlined in the preview. severity: error | warn | note | ok. `message` may contain $LaTeX$. Prefer short, diagnostic messages that point at the misstep and let the student fix it, unless they asked for the answer.', inputSchema: obj({ ...PID, items: { type: 'array', minItems: 1, items: obj({ problem_id: { type: 'string' }, anchor: { type: 'string', description: 'Exact substring of the student LaTeX; empty for a general note.' }, severity: { type: 'string', enum: ['error', 'warn', 'note', 'ok'] }, message: { type: 'string' } }, ['problem_id', 'message']) } }, ['worksheet_id', 'items']), annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
   { name: 'clear_feedback', title: 'Clear feedback', description: 'Remove feedback notes: the given ids, or all notes if ids is omitted.', inputSchema: obj({ ...PID, ids: { type: 'array', items: { type: 'string' } } }, ['worksheet_id']), annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } },
   { name: 'open_pad', title: 'Open existing pad', description: 'Show an existing worksheet or scratchpad in the panel again.', inputSchema: obj(PID, ['worksheet_id']), _meta: ui, annotations: { readOnlyHint: true, openWorldHint: false } },
+  { name: 'feedback_link', title: 'Feedback link', description: 'Get a link that opens a pre-filled GitHub issue for feedback about the JoTeX app itself. Use only when the user wants to report a bug or suggest something about JoTeX. Give them the link; they submit it themselves.', inputSchema: obj({ kind: { type: 'string', enum: ['bug', 'idea', 'other'] }, summary: { type: 'string', description: 'Short title in the user\'s words.' }, details: { type: 'string', description: 'The feedback in the user\'s words.' } }, ['summary']), annotations: { readOnlyHint: true, openWorldHint: false } },
   // App-only: the embedded view talks to the server through these (hidden from the model).
   { name: 'jotex_get', description: 'Internal: fetch a pad for the view.', inputSchema: obj({ ...PID, since: { type: 'number' } }, ['worksheet_id']), _meta: appOnly },
   { name: 'jotex_save_work', description: 'Internal: save a problem answer from the view.', inputSchema: obj({ ...PID, problem_id: { type: 'string' }, text: { type: 'string' } }, ['worksheet_id', 'problem_id', 'text']), _meta: appOnly },
@@ -36,6 +37,8 @@ export const TOOLS = [
 
 const text = (t, structured, extra = {}) => ({ content: [{ type: 'text', text: t }], ...(structured ? { structuredContent: structured } : {}), ...extra });
 const fail = t => ({ content: [{ type: 'text', text: t }], isError: true });
+export const REPO = 'https://github.com/TechmanskiJonas/JoTeX';
+export const issueLink = (kind = 'other', summary = '', details = '') => `${REPO}/issues/new?title=${encodeURIComponent(`[${kind}] ${String(summary).slice(0, 80)}`)}&body=${encodeURIComponent(String(details || summary).slice(0, 4000))}${kind === 'bug' ? '&labels=bug' : kind === 'idea' ? '&labels=enhancement' : ''}`;
 const link = (origin, id) => `${origin}/#/p/${id}`;
 
 // ctx: { origin, call(padId, op, args), newId() }
@@ -62,6 +65,7 @@ export async function callTool(name, a = {}, ctx) {
     case 'jotex_dismiss': { const r = await ctx.call(a.worksheet_id, 'clearFeedback', { ids: a.ids }); return text('ok', { version: r.version }); }
     case 'jotex_set_meta': { const r = await ctx.call(a.worksheet_id, 'setMeta', { title: a.title, macros: a.macros }); return text('ok', { version: r.version }); }
     case 'jotex_create': { const id = ctx.newId(), pad = await ctx.call(id, 'create', { id, type: a.type || 'scratch', title: a.title || '' }); return text('ok', { pad }); }
+    case 'feedback_link': { const url = issueLink(a.kind, a.summary, a.details); return text(`Feedback link (opens a pre-filled GitHub issue; needs a GitHub account): ${url}`, { url }); }
     default: return fail('Unknown tool ' + name);
   }
 }

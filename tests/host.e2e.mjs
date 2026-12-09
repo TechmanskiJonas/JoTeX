@@ -22,7 +22,7 @@ window.addEventListener('message', async e => {
   if (m.method === 'ui/initialize') reply(m.id, { protocolVersion: '2026-01-26', hostInfo: { name: 'fake', version: '0' }, hostCapabilities: {}, hostContext: ctx() });
   else if (m.method === 'ui/notifications/initialized') f.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: window.TOOL_RESULT }, '*');
   else if (m.method === 'tools/call') { const r = await fetch('${BASE}/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: m.params }) }).then(r => r.json()); reply(m.id, r.result); }
-  else if (m.method === 'ui/message' || m.method === 'ui/update-model-context') reply(m.id, {});
+  else if (m.method === 'ui/message' || m.method === 'ui/update-model-context' || m.method === 'ui/open-link') reply(m.id, {});
   else if (m.method === 'ui/request-display-mode') { window.mode = m.params.mode; reply(m.id, { mode: m.params.mode }); f.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: { displayMode: window.mode } }, '*'); }
 });
 window.load = (html) => { f.srcdoc = html; };
@@ -54,6 +54,17 @@ await pg.waitForFunction(() => window.log.some(m => m.method === 'ui/message'));
 const msg = await pg.evaluate(() => window.log.find(m => m.method === 'ui/message').params.content.text); assert.ok(msg.includes(padId), 'message names the worksheet');
 assert.ok(await pg.evaluate(() => window.log.some(m => m.method === 'ui/update-model-context')), 'model context updated');
 await pg.screenshot({ path: (process.env.SHOTS || '/tmp/jotex-shots') + '/host-panel.png' });
+// feedback opens a pre-filled GitHub issue through the host
+await fr.locator('#moreBtn').click(); await fr.locator('[data-act=feedback]').click();
+await fr.locator('#feedback[open]').waitFor();
+await fr.locator('#fbMsg').fill('Panel feedback from the host test'); await fr.locator('#fbSend').click();
+await pg.waitForFunction(() => window.log.some(m => m.method === 'ui/open-link'));
+const lnk = await pg.evaluate(() => window.log.find(m => m.method === 'ui/open-link').params.url);
+assert.match(lnk, /github\.com\/TechmanskiJonas\/JoTeX\/issues\/new/); assert.match(decodeURIComponent(lnk), /Panel feedback from the host test/); assert.match(decodeURIComponent(lnk), /"mode": "panel"/);
+// macros dialog also works without form submission (sandbox has no allow-forms)
+await fr.locator('#moreBtn').click(); await fr.locator('[data-act=macros]').click();
+await fr.locator('#macroText').fill('\\newcommand{\\R}{\\mathbb{R}}'); await fr.locator('#macroSave').click();
+await pg.waitForFunction(() => window.log.some(m => m.params?.name === 'jotex_set_meta' && m.params.arguments.macros?.includes('mathbb')));
 // inline mode shows a compact card and reports its size
 await pg.evaluate(() => { window.mode = 'inline'; document.getElementById('v').contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: { displayMode: 'inline' } }, '*'); });
 await fr.locator('.compactcard').waitFor();

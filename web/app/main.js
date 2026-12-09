@@ -3,10 +3,15 @@ import { attachComplete } from '../editor/complete.js';
 import { render, anchorsFor } from '../render/render.js';
 import { loadMathJax } from '../render/mathjax.js';
 import { esc } from '../editor/highlight.js';
+import { REFERENCE } from '../editor/reference.js';
 import * as store from './store.js';
 import { createHost } from './host.js';
 
 const embed = document.body.dataset.embed === '1';
+const VERSION = '0.2.0', REPO = 'https://github.com/TechmanskiJonas/JoTeX';
+const recentErrors = []; // last few script errors, included (opt-out) in feedback
+const noteErr = m => { recentErrors.push(String(m).slice(0, 200)); if (recentErrors.length > 5) recentErrors.shift(); };
+window.addEventListener('error', e => noteErr(e.message)); window.addEventListener('unhandledrejection', e => noteErr(e.reason?.message || e.reason));
 const $ = (s, r = document) => r.querySelector(s);
 const API = /^(localhost|127\.0\.0\.1|.*\.workers\.dev)$/.test(location.hostname) ? '' : 'https://jotex.jonas4.workers.dev';
 const host = embed ? createHost() : null;
@@ -22,11 +27,10 @@ document.getElementById('app').innerHTML = `
 <div class="jx" data-view="${S.view}">
   <aside class="rail" id="rail" aria-label="Your pads">
     <div class="rail-top"><span class="logo">JoTeX</span><button class="icon" id="railClose" aria-label="Close menu">✕</button></div>
-    <div class="rail-new"><button class="primary" id="newBtn" aria-haspopup="menu" aria-expanded="false">+ New</button>
-      <div class="menu" id="newMenu" role="menu" hidden>${Object.entries(store.TYPES).map(([k, v]) => `<button role="menuitem" data-new="${k}">${ICON[k]}<span><b>${v.label}</b><small>${v.hint}</small></span></button>`).join('')}</div></div>
-    <input class="search" id="search" type="search" placeholder="Search pads" aria-label="Search pads">
+    <div class="rail-new"><button class="primary" id="newBtn" aria-haspopup="menu" aria-expanded="false">New</button>
+      <div class="menu" id="newMenu" role="menu" hidden>${Object.entries(store.TYPES).map(([k, v]) => `<button role="menuitem" data-new="${k}">${ICON[k]}<span>${v.label}</span></button>`).join('')}</div></div>
+    <input class="search" id="search" type="search" placeholder="Search" aria-label="Search pads">
     <nav id="list" class="list"></nav>
-    <div class="rail-foot"><kbd>Ctrl</kbd>+<kbd>K</kbd> switch</div>
   </aside>
   <div class="scrim" id="scrim" hidden></div>
   <div class="col">
@@ -35,29 +39,42 @@ document.getElementById('app').innerHTML = `
       <input class="title" id="title" aria-label="Pad title" placeholder="Untitled" maxlength="200">
       <span class="status" id="status" role="status" aria-live="polite"></span>
       <div class="seg" id="seg" role="group" aria-label="View">${['write', 'preview', 'split'].map(v => `<button data-v="${v}" aria-pressed="${S.view === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div>
-      <button class="primary" id="check" hidden>Check my work</button>
+      <button class="primary" id="check" hidden title="Ask Claude to check your work">Check</button>
+      <button class="icon" id="refBtn" aria-label="LaTeX reference" title="LaTeX reference"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h7.5L13 5v8.5H3z M10.5 2.5V5H13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.5 8h5M5.5 10.5h3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
       <div class="more"><button class="icon" id="moreBtn" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">⋯</button>
         <div class="menu right" id="moreMenu" role="menu" hidden>
-          <button role="menuitem" data-act="share">Copy share link</button>
-          <button role="menuitem" data-act="copywork">Copy my work as text</button>
+          <button role="menuitem" data-act="share">Share link</button>
+          <button role="menuitem" data-act="copywork">Copy as text</button>
           <button role="menuitem" data-act="tex">Download .tex</button>
-          <button role="menuitem" data-act="print">Print / save PDF</button>
-          <button role="menuitem" data-act="macros">Macros…</button>
-          <button role="menuitem" data-act="pin">Pin to top</button>
-          <button role="menuitem" data-act="delete" class="danger">Delete pad</button>
+          <button role="menuitem" data-act="print">Print</button>
+          <button role="menuitem" data-act="macros">Macros</button>
+          <button role="menuitem" data-act="pin">Pin</button>
+          <button role="menuitem" data-act="theme">Light theme</button>
+          <button role="menuitem" data-act="feedback">Feedback</button>
+          <button role="menuitem" data-act="delete" class="danger">Delete</button>
         </div></div>
     </header>
     <div class="banner" id="banner" hidden></div>
     <main id="main" tabindex="-1"></main>
   </div>
 </div>
-<dialog id="switcher" aria-label="Switch pad"><input id="swq" type="search" placeholder="Jump to a pad, or type to create…" aria-label="Switch pad"><div id="swl" class="list" role="listbox"></div></dialog>
-<dialog id="macros" aria-label="Macros"><form method="dialog"><h3>Macros</h3><p class="muted">One \\newcommand per line. They apply to every equation in this pad.</p><textarea id="macroText" rows="6" spellcheck="false" placeholder="\\newcommand{\\R}{\\mathbb{R}}"></textarea><div class="row"><button value="cancel">Cancel</button><button class="primary" value="ok">Save</button></div></form></dialog>`;
+<dialog id="switcher" aria-label="Switch pad"><input id="swq" type="search" placeholder="Search" aria-label="Switch pad"><div id="swl" class="list" role="listbox"></div></dialog>
+<dialog id="feedback" aria-labelledby="fbh"><form id="fbForm" novalidate>
+  <h3 id="fbh">Feedback</h3>
+  <div class="kinds" role="radiogroup" aria-label="Type">${[['bug', 'Bug'], ['idea', 'Idea'], ['other', 'Other']].map(([v, l], i) => `<label><input type="radio" name="kind" value="${v}" ${i ? '' : 'checked'}><span>${l}</span></label>`).join('')}</div>
+  <textarea id="fbMsg" rows="5" maxlength="3000" aria-label="Feedback"></textarea>
+  <label class="check"><input type="checkbox" id="fbCtx" checked><span>Include system info</span></label>
+  <details class="fbd"><summary>Preview</summary><pre id="fbPreview"></pre></details>
+  <p id="fbStatus" class="fbstatus" role="status" aria-live="polite"></p>
+  <div class="actions"><button type="button" id="fbCancel">Cancel</button><button type="button" class="primary" id="fbSend">Open on GitHub</button></div>
+</form></dialog>
+<dialog id="ref" class="sheet" aria-label="LaTeX reference"><div class="sheet-top"><input id="refq" type="search" placeholder="Search" aria-label="Search LaTeX reference"><button class="icon" id="refClose" aria-label="Close">✕</button></div><div id="refl" class="refl"></div></dialog>
+<dialog id="macros" aria-label="Macros"><form><h3>Macros</h3><textarea id="macroText" rows="6" spellcheck="false" placeholder="\\newcommand{\\R}{\\mathbb{R}}"></textarea><div class="actions"><button type="button" id="macroCancel">Cancel</button><button type="button" class="primary" id="macroSave">Save</button></div></form></dialog>`;
 
 // ---------- helpers ----------
 const rel = t => { const d = (Date.now() - t) / 86400000; return d < 1 ? 'Today' : d < 7 ? 'This week' : 'Older'; };
 const sevRank = { error: 3, warn: 2, note: 1, ok: 0 };
-const setStatus = (s, msg) => { S.status = s; const el = $('#status'); el.dataset.s = s; el.textContent = { saving: 'Saving…', saved: 'Saved', dirty: 'Unsaved', error: msg || 'Offline, retrying', gone: '', '': '' }[s] ?? ''; if (s === 'gone') banner(msg); };
+const setStatus = (s, msg) => { S.status = s; const el = $('#status'); el.dataset.s = s; el.textContent = { saving: 'Saving…', saved: 'Saved', dirty: '', error: 'Offline', gone: '', '': '' }[s] ?? ''; if (s === 'gone') banner(msg); };
 const banner = msg => { const b = $('#banner'); b.hidden = !msg; b.textContent = msg || ''; };
 const flash = (el, cls = 'jump') => { el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 900); };
 const isRemote = () => store.isRemoteId(S.pad.id);
@@ -73,7 +90,7 @@ function drawRail() {
   const q = $('#search').value.trim().toLowerCase(), all = store.listPads().filter(e => !q || (e.title || '').toLowerCase().includes(q));
   let html = '', last = '';
   for (const e of all) { const g = e.pinned ? 'Pinned' : rel(e.updated); if (g !== last) { html += `<h4>${g}</h4>`; last = g; } html += padRow(e, S.pad && e.id === S.pad.id); }
-  $('#list').innerHTML = html || '<p class="muted pad">No pads yet. Create one with + New.</p>';
+  $('#list').innerHTML = html || '<p class="muted pad">No pads</p>';
 }
 
 // ---------- pad view ----------
@@ -85,13 +102,13 @@ async function openPad(id, { push = true } = {}) {
     try { const r = await transport.get(id); if (r) { pad = { ...(pad || {}), ...r }; } store.savePad(pad, { touch: false }); }
     catch (e) { if (!pad) { $('#main').innerHTML = `<p class="pad">${esc(e.message)}</p>`; return; } setStatus('error'); }
   }
-  if (!pad) { $('#main').innerHTML = '<p class="pad">Pad not found.</p>'; return; }
+  if (!pad) { $('#main').innerHTML = '<p class="pad muted">Not found</p>'; return; }
   if (!store.TYPES[pad.type]) pad.type = 'problemset';
   sync.stop(); S.pad = pad; S.filter = 'All'; store.setLast(id);
   if (push && location.hash !== '#/p/' + id && !embed) history.replaceState(null, '', '#/p/' + id);
   S.tex = texFor(pad); setStatus(''); buildMain(); drawRail(); $('#title').value = pad.title || '';
-  $('#check').hidden = !(embed && isRemote()); $('#moreMenu [data-act=share]').textContent = isRemote() ? 'Copy share link' : 'Copy share link (uploads this pad)';
-  $('#moreMenu [data-act=pin]').textContent = store.listPads().find(x => x.id === id)?.pinned ? 'Unpin' : 'Pin to top';
+  $('#check').hidden = !(embed && isRemote()); 
+  $('#moreMenu [data-act=pin]').textContent = store.listPads().find(x => x.id === id)?.pinned ? 'Unpin' : 'Pin';
   if (isRemote()) sync.start(pad);
   if (embed) host.updateModelContext(`JoTeX pad open in the panel: "${pad.title}" (worksheet_id ${pad.id}, ${pad.type}). Use get_work to read the student's LaTeX.`);
   closeRail();
@@ -100,14 +117,14 @@ async function openPad(id, { push = true } = {}) {
 function progressText() {
   const p = S.pad; if (p.type === 'scratch') return '';
   const n = p.problems.filter(x => x.work.trim()).length;
-  return `${n} of ${p.problems.length} answered${p.feedback.length ? ` · ${p.feedback.length} note${p.feedback.length > 1 ? 's' : ''}` : ''}`;
+  return `${n}/${p.problems.length}`;
 }
 
 function buildMain() {
   const pad = S.pad, main = $('#main'); S.cards.clear();
   if (compact()) { main.innerHTML = `<div class="compactcard"><div><b>${esc(pad.title)}</b><div class="muted">${esc(progressText() || TYPE_LABEL(pad))}</div></div><button class="primary" id="openPanel">Open</button></div>`; $('#openPanel').onclick = () => host.requestDisplayMode('fullscreen').catch(() => {}); sizeInline(); return; }
   const sections = [...new Set(pad.problems.map(p => p.section).filter(Boolean))];
-  main.innerHTML = `<div class="padhead">${pad.type !== 'scratch' ? `<span class="prog" id="prog">${esc(progressText())}</span>` : ''}${sections.length ? `<div class="chips" id="chips">${['All', ...sections].map(s => `<button data-sec="${esc(s)}" aria-pressed="${s === S.filter}">${esc(s)}</button>`).join('')}</div>` : ''}</div><div class="cards t-${pad.type}" id="cards"></div>${pad.type !== 'scratch' && !isRemote() ? '<div class="addwrap"><button id="addProblem">+ Add problem</button></div>' : ''}`;
+  main.innerHTML = `<div class="padhead">${pad.type !== 'scratch' ? `<span class="prog" id="prog">${esc(progressText())}</span>` : ''}${sections.length ? `<div class="chips" id="chips">${['All', ...sections].map(s => `<button data-sec="${esc(s)}" aria-pressed="${s === S.filter}">${esc(s)}</button>`).join('')}</div>` : ''}</div><div class="cards t-${pad.type}" id="cards"></div>${pad.type !== 'scratch' && !isRemote() ? '<div class="addwrap"><button id="addProblem" aria-label="Add problem">+</button></div>' : ''}`;
   const host_ = $('#cards'); pad.problems.forEach(p => host_.appendChild(buildCard(p))); applyFilter();
   main.scrollTop = 0;
 }
@@ -117,13 +134,25 @@ const compact = () => embed && host.context.displayMode === 'inline';
 function buildCard(p) {
   const pad = S.pad, el = document.createElement('article'); el.className = 'card'; el.dataset.id = p.id; el.dataset.sec = p.section || '';
   const scratch = pad.type === 'scratch';
-  el.innerHTML = `${scratch ? '' : `<div class="chead"><h2>${esc(p.id)}</h2><span class="meta">${esc(p.section || '')}${p.points != null ? ` · ${p.points} pts` : ''}</span><span class="chip" data-chip></span></div><div class="q" data-q></div>`}
-  <div class="panes"><div class="pane w"><div class="ed" data-ed></div><div class="mini" data-mini hidden></div></div><div class="pane p"><div class="jx-prev" data-prev aria-label="Preview of ${esc(p.id)}"></div><div class="errs" data-errs></div></div></div>
+  el.innerHTML = `${scratch ? '' : `<div class="chead"><h2>${esc(p.id)}</h2><span class="meta">${esc(p.section || '')}${p.points != null ? `${p.section ? ' · ' : ''}${p.points} pts` : ''}</span><span class="chip" data-chip></span></div><div class="q" data-q></div>`}
+  <div class="panes"><div class="pane w"><div class="blk"><button class="icon sm" data-blkbtn aria-label="Code actions" aria-haspopup="menu" aria-expanded="false">⋯</button><div class="menu right" data-blkmenu role="menu" hidden>
+    <button role="menuitem" data-b="copy">Copy</button><button role="menuitem" data-b="download">Download</button>
+    <button role="menuitem" data-b="undo">Undo</button><button role="menuitem" data-b="redo">Redo</button>
+    <button role="menuitem" data-b="all">Select all</button><button role="menuitem" data-b="clear">Clear</button>
+    <button role="menuitemcheckbox" data-b="nums" aria-checked="${lineNums()}">Line numbers</button></div></div><div class="ed" data-ed></div><div class="mini" data-mini hidden></div></div><div class="pane p"><div class="jx-prev" data-prev aria-label="Preview of ${esc(p.id)}"></div><div class="errs" data-errs></div></div></div>
   <div class="notes" data-notes></div>`;
   let raf = 0;
-  const ed = createEditor($('[data-ed]', el), { onChange: v => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => onWork(p.id, v)); }, value: p.work, label: scratch ? 'LaTeX' : `Your work for ${p.id}`, placeholder: scratch ? 'Write LaTeX here. $x^2$ for inline, \\[ … \\] for display.' : 'Write your answer in LaTeX' });
-  const ac = { current: null };
+  const ed = createEditor($('[data-ed]', el), { onChange: v => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => onWork(p.id, v)); }, value: p.work, label: scratch ? 'LaTeX' : `Answer ${p.id}`, placeholder: 'LaTeX', lineNumbers: lineNums() });
   const rec = { el, ed, mjReady: false }; S.cards.set(p.id, rec);
+  ed.el.addEventListener('focus', () => { S.lastEd = ed; });
+  menu($('[data-blkbtn]', el), $('[data-blkmenu]', el));
+  $('[data-blkmenu]', el).addEventListener('click', async e => {
+    const b = e.target.closest('[data-b]')?.dataset.b; if (!b) return;
+    if (b === 'copy') { try { await navigator.clipboard.writeText(ed.value); toast('Copied'); } catch { toast('Copy failed'); } }
+    else if (b === 'download') download(fileName(scratch ? '' : '-' + p.id) + '.tex', ed.value);
+    else if (b === 'undo') ed.undo(); else if (b === 'redo') ed.redo(); else if (b === 'all') ed.selectAll(); else if (b === 'clear') ed.clear();
+    else if (b === 'nums') { const on = !lineNums(); store.pref.set('nums', on ? '1' : '0'); S.cards.forEach(r => { r.ed.setLineNumbers(on); $('[data-b=nums]', r.el).setAttribute('aria-checked', on); }); }
+  });
   attachMath(rec);
   ed.onCaret((pos, val) => mini(rec, pos, val));
   $('[data-prev]', el).addEventListener('click', e => jumpFromPreview(p.id, e));
@@ -146,10 +175,10 @@ function refreshCard(pid) {
     prev.innerHTML = p.work.trim() ? render(p.work, { tex, errs, anchors: an }) : '';
     if (q) q.innerHTML = render(p.statement, { tex, wide: true });
   } else { prev.innerHTML = ''; if (q) q.textContent = p.statement; }
-  $('[data-errs]', el).textContent = errs.length ? 'Check: ' + errs[0] : '';
+  $('[data-errs]', el).textContent = errs[0] || '';
   const top = fb.reduce((m, f) => Math.max(m, sevRank[f.severity] ?? 1), -1), chip = $('[data-chip]', el);
-  if (chip) { const nn = fb.filter(f => f.severity !== 'ok').length; chip.className = 'chip ' + (nn ? 's-' + (top >= 3 ? 'error' : top === 2 ? 'warn' : 'note') : fb.length ? 's-ok' : ''); chip.textContent = nn ? `${nn} note${nn > 1 ? 's' : ''}` : fb.length ? 'Looks good' : p.work.trim() ? 'Working' : 'Blank'; }
-  $('[data-notes]', el).innerHTML = an.map(x => `<div class="note s-${x.sev}"><button class="num" data-goto="${esc(x.id)}" aria-label="Jump to note ${x.n} in your work">${x.n}</button><div class="jx-prev">${tex ? render(String(x.message || ''), { tex }) : esc(x.message)}${x.anchor && x.s < 0 ? ' <span class="lost">(marked text no longer found)</span>' : ''}</div><button class="x" data-x="${esc(x.id)}" aria-label="Dismiss note ${x.n}">✕</button></div>`).join('');
+  if (chip) { const nn = fb.filter(f => f.severity !== 'ok').length; chip.className = 'chip ' + (nn ? 's-' + (top >= 3 ? 'error' : top === 2 ? 'warn' : 'note') : fb.length ? 's-ok' : ''); chip.textContent = nn ? String(nn) : fb.length ? '✓' : ''; chip.hidden = !fb.length; }
+  $('[data-notes]', el).innerHTML = an.map(x => `<div class="note s-${x.sev}"><button class="num" data-goto="${esc(x.id)}" aria-label="Jump to note ${x.n} in your work">${x.n}</button><div class="jx-prev">${tex ? render(String(x.message || ''), { tex }) : esc(x.message)}${x.anchor && x.s < 0 ? ' <span class="lost">(text changed)</span>' : ''}</div><button class="x" data-x="${esc(x.id)}" aria-label="Dismiss note ${x.n}">✕</button></div>`).join('');
   const pr = $('#prog'); if (pr) pr.textContent = progressText();
 }
 
@@ -203,7 +232,7 @@ async function sharePad() {
     } catch (e) { return setStatus('error', e.message); }
   }
   url = `${location.origin}${location.pathname}#/p/${S.pad.id}`;
-  try { await navigator.clipboard.writeText(url); setStatus('saved'); $('#status').textContent = 'Link copied'; } catch { prompt?.('Copy this link', url); }
+  try { await navigator.clipboard.writeText(url); setStatus('saved'); toast('Link copied'); } catch { prompt?.('Link', url); }
 }
 function workText() {
   const pad = S.pad; return `JoTeX work: ${pad.title || 'Untitled'}\n` + pad.problems.map(p => `\n## ${p.id}${p.statement ? '\nStatement: ' + p.statement : ''}\nStudent LaTeX:\n${p.work.trim() || '(empty)'}`).join('\n') + '\n';
@@ -216,19 +245,22 @@ function download(name, text) { const a = document.createElement('a'); a.href = 
 function menu(btn, m) { btn.addEventListener('click', e => { e.stopPropagation(); const open = m.hidden; document.querySelectorAll('.menu').forEach(x => x.hidden = true); document.querySelectorAll('[aria-haspopup]').forEach(b => b.setAttribute('aria-expanded', 'false')); m.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) m.querySelector('button')?.focus(); }); }
 menu($('#newBtn'), $('#newMenu')); menu($('#moreBtn'), $('#moreMenu'));
 document.addEventListener('click', () => { document.querySelectorAll('.menu').forEach(x => x.hidden = true); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.menu').forEach(x => x.hidden = true); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSwitcher(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.menu').forEach(x => x.hidden = true); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSwitcher(); } if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveNow(); } });
 $('#newMenu').addEventListener('click', e => { const b = e.target.closest('[data-new]'); if (b) create(b.dataset.new); });
 $('#moreMenu').addEventListener('click', async e => {
   const a = e.target.closest('[data-act]')?.dataset.act; if (!a || !S.pad) return;
-  if (a === 'share') sharePad(); else if (a === 'copywork') { try { await navigator.clipboard.writeText(workText()); $('#status').textContent = 'Work copied'; } catch { $('#status').textContent = 'Copy failed'; } }
-  else if (a === 'tex') download((S.pad.title || 'jotex').replace(/[^\w-]+/g, '_') + '.tex', toTex()); else if (a === 'print') window.print();
+  if (a === 'share') sharePad(); else if (a === 'copywork') { try { await navigator.clipboard.writeText(workText()); toast('Copied'); } catch { toast('Copy failed'); } }
+  else if (a === 'tex') download(fileName('') + '.tex', toTex()); else if (a === 'print') window.print();
   else if (a === 'macros') { $('#macroText').value = S.pad.macros || ''; $('#macros').showModal(); }
+  else if (a === 'feedback') openFeedback();
+  else if (a === 'theme') { store.pref.set('theme', curTheme() === 'dark' ? 'light' : 'dark'); applyTheme(); }
   else if (a === 'pin') { store.togglePin(S.pad.id); drawRail(); }
-  else if (a === 'delete') { const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to delete'; e.stopPropagation(); return; } if (isRemote()) await transport.remove(S.pad.id).catch(() => {}); store.deletePad(S.pad.id); sync.stop(); S.pad = null; const next = store.listPads()[0]; if (next) go(next.id); else create('scratch'); }
+  else if (a === 'delete') { const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirm delete'; e.stopPropagation(); return; } if (isRemote()) await transport.remove(S.pad.id).catch(() => {}); store.deletePad(S.pad.id); sync.stop(); S.pad = null; const next = store.listPads()[0]; if (next) go(next.id); else create('scratch'); }
 });
-$('#macros').addEventListener('close', async () => { if ($('#macros').returnValue !== 'ok') return; S.pad.macros = $('#macroText').value; S.tex = texFor(S.pad); store.savePad(S.pad); rerender(); if (isRemote()) transport.setMeta(S.pad.id, { macros: S.pad.macros }).catch(() => setStatus('error')); });
+$('#macroCancel').onclick = () => $('#macros').close();
+$('#macroSave').addEventListener('click', () => { $('#macros').close(); S.pad.macros = $('#macroText').value; S.tex = texFor(S.pad); store.savePad(S.pad); rerender(); if (isRemote()) transport.setMeta(S.pad.id, { macros: S.pad.macros }).catch(() => setStatus('error')); });
 let titleT; $('#title').addEventListener('input', e => { S.pad.title = e.target.value; persist(); clearTimeout(titleT); if (isRemote()) titleT = setTimeout(() => transport.setMeta(S.pad.id, { title: S.pad.title }).catch(() => {}), 800); });
-$('#check').addEventListener('click', async () => { try { await host.sendMessage(`I'm ready: please check my work in the JoTeX worksheet "${S.pad.title}" (worksheet_id ${S.pad.id}). Read it with get_work, leave anchored feedback with add_feedback, and keep your chat reply to one short line.`); $('#status').textContent = 'Asked Claude to check'; } catch { $('#status').textContent = 'Could not send'; } });
+$('#check').addEventListener('click', async () => { try { await host.sendMessage(`I'm ready: please check my work in the JoTeX worksheet "${S.pad.title}" (worksheet_id ${S.pad.id}). Read it with get_work, leave anchored feedback with add_feedback, and keep your chat reply to one short line.`); toast('Sent'); } catch { toast('Not sent'); } });
 $('#seg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); });
 $('#main').addEventListener('click', e => {
   const c = e.target.closest('[data-sec]'); if (c && c.closest('#chips')) { S.filter = c.dataset.sec; applyFilter(); }
@@ -236,15 +268,90 @@ $('#main').addEventListener('click', e => {
 });
 function addProblemForm() {
   const w = $('.addwrap');
-  w.innerHTML = `<form class="addform"><label>Problem statement<textarea rows="3" placeholder="Solve $x^2-5x+6=0$" required></textarea></label><label>Section (optional)<input></label><div class="row"><button type="button" data-c>Cancel</button><button class="primary">Add</button></div></form>`;
+  w.innerHTML = `<form class="addform"><textarea rows="3" placeholder="Problem" aria-label="Problem"></textarea><input placeholder="Section" aria-label="Section"><div class="actions"><button type="button" data-c>Cancel</button><button type="button" class="primary" data-add>Add</button></div></form>`;
   const f = $('form', w); f.querySelector('textarea').focus();
-  f.querySelector('[data-c]').onclick = () => { w.innerHTML = '<button id="addProblem">+ Add problem</button>'; };
-  f.onsubmit = e => { e.preventDefault(); const n = S.pad.problems.length + 1; S.pad.problems.push({ id: String(n), statement: f.querySelector('textarea').value.trim(), points: null, section: f.querySelector('input')?.value.trim() || '', work: '' }); store.savePad(S.pad); buildMain(); };
+  f.querySelector('[data-c]').onclick = () => { w.innerHTML = '<button id="addProblem" aria-label="Add problem">+</button>'; };
+  f.onsubmit = e => e.preventDefault();
+  f.querySelector('[data-add]').onclick = () => { if (!f.querySelector('textarea').value.trim()) return f.querySelector('textarea').focus(); const n = S.pad.problems.length + 1; S.pad.problems.push({ id: String(n), statement: f.querySelector('textarea').value.trim(), points: null, section: f.querySelector('input')?.value.trim() || '', work: '' }); store.savePad(S.pad); buildMain(); };
 }
 $('#list').addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) go(r.dataset.id); });
 $('#search').addEventListener('input', drawRail);
 const railOpen = () => { $('.jx').dataset.rail = 'open'; $('#scrim').hidden = false; }, closeRail = () => { $('.jx').dataset.rail = ''; $('#scrim').hidden = true; };
 $('#railOpen').onclick = railOpen; $('#railClose').onclick = closeRail; $('#scrim').onclick = closeRail;
+
+// ---------- feedback: a pre-filled GitHub issue ----------
+const FB_HINT = { bug: 'What happened?', idea: 'What would help?', other: '' };
+const fbKind = () => $('#fbForm').querySelector('input[name=kind]:checked').value;
+function fbContext() {
+  return { app: VERSION, mode: embed ? 'panel' : 'web', host: embed ? (host.hostInfo?.name || 'unknown') : location.hostname, display: embed ? host.context.displayMode || '' : '',
+    pad: S.pad ? S.pad.type : null, width: Math.round(document.documentElement.clientWidth), browser: (navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome|Safari)\/[\d.]+/g) || []).pop() || 'unknown',
+    os: navigator.userAgentData?.platform || navigator.platform || '', touch: matchMedia('(pointer: coarse)').matches, errors: recentErrors.slice() };
+}
+function issueUrl() {
+  const k = fbKind(), msg = $('#fbMsg').value.trim(), ctx = $('#fbCtx').checked ? fbContext() : null;
+  const title = `[${k}] ${msg.split('\n')[0].slice(0, 70)}`;
+  const body = msg + (ctx ? '\n\n<details><summary>System info</summary>\n\n```json\n' + JSON.stringify(ctx, null, 2) + '\n```\n</details>' : '');
+  return `${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}${k === 'bug' ? '&labels=bug' : k === 'idea' ? '&labels=enhancement' : ''}`;
+}
+function fbRefresh() {
+  $('#fbMsg').placeholder = FB_HINT[fbKind()];
+  $('#fbPreview').textContent = $('#fbCtx').checked ? JSON.stringify(fbContext(), null, 2) : '';
+  store.pref.set('fbDraft', JSON.stringify({ kind: fbKind(), message: $('#fbMsg').value }));
+}
+function openFeedback() {
+  const f = $('#fbForm'); $('#fbStatus').textContent = '';
+  try { const dr = JSON.parse(store.pref.get('fbDraft') || '{}'); $('#fbMsg').value = dr.message || ''; const r = f.querySelector(`input[name=kind][value="${dr.kind || 'bug'}"]`); if (r) r.checked = true; } catch {}
+  fbRefresh(); $('#feedback').showModal(); $('#fbMsg').focus();
+}
+const openExternal = url => embed ? host.openLink(url) : Promise.resolve(window.open(url, '_blank', 'noopener'));
+function sendFeedback() {
+  if ($('#fbMsg').value.trim().length < 3) { $('#fbStatus').textContent = 'Add a few words'; $('#fbMsg').focus(); return; }
+  openExternal(issueUrl()).then(() => { store.pref.set('fbDraft', ''); $('#fbMsg').value = ''; $('#feedback').close(); }).catch(() => { $('#fbStatus').textContent = 'Could not open GitHub'; });
+}
+$('#fbForm').addEventListener('input', fbRefresh); $('#fbForm').addEventListener('change', fbRefresh);
+$('#fbForm').addEventListener('submit', e => e.preventDefault()); // sandboxed hosts may block form submission; never rely on it
+$('#fbForm').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendFeedback(); } });
+$('#fbSend').addEventListener('click', sendFeedback); $('#fbCancel').onclick = () => $('#feedback').close();
+
+// ---------- LaTeX reference ----------
+let refDrawn = false;
+function drawRef() {
+  const q = $('#refq').value.trim().toLowerCase(), tex = S.texBase;
+  $('#refl').innerHTML = REFERENCE.map(([cat, items]) => {
+    const rows = items.filter(([s, , w]) => !q || s.toLowerCase().includes(q) || w.includes(q) || cat.toLowerCase().includes(q));
+    if (!rows.length) return '';
+    return `<h4>${cat}</h4><div class="refg">${rows.map(([s, ins]) => { const errs = []; const g = tex ? tex(s, false, errs) : ''; return `<button class="refi" data-ins="${esc(ins)}" title="${esc(ins.replace('#', ''))}"><span class="g">${errs.length ? '' : g}</span><code>${esc(ins.replace('#', '').replace(/\n\s*/g, ' ').trim())}</code></button>`; }).join('')}</div>`;
+  }).join('') || '<p class="muted pad">No match</p>';
+  refDrawn = !!tex;
+}
+function openRef() {
+  const d = $('#ref'); if (!refDrawn) drawRef();
+  if (matchMedia('(min-width: 900px)').matches) d.show(); else d.showModal();
+  $('#refq').focus();
+}
+function insertSnippet(ed, snip) {
+  const s = ed.el.selectionStart, e = ed.el.selectionEnd, c = snip.indexOf('#'), text = snip.replace('#', '');
+  ed.replaceRange(s, e, text, s + (c < 0 ? text.length : c)); ed.el.focus();
+}
+$('#refBtn').onclick = () => $('#ref').open ? $('#ref').close() : openRef();
+$('#refClose').onclick = () => $('#ref').close();
+$('#refq').addEventListener('input', drawRef);
+$('#refl').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ins]'); if (!b) return;
+  const ed = S.lastEd && document.contains(S.lastEd.el) ? S.lastEd : S.cards.values().next().value?.ed;
+  if (ed) { if ($('#ref').matches(':modal')) $('#ref').close(); insertSnippet(ed, b.dataset.ins); toast('Inserted'); }
+  else { await navigator.clipboard.writeText(b.dataset.ins.replace('#', '')).catch(() => {}); toast('Copied'); }
+});
+
+// ---------- theme: the host's theme inside Claude, otherwise dark unless the user picked light ----------
+const curTheme = () => store.pref.get('theme') || (embed && host.context.theme) || 'dark';
+function applyTheme() { const t = curTheme(); document.documentElement.style.colorScheme = t; document.documentElement.dataset.theme = t; $('#moreMenu [data-act=theme]').textContent = t === 'dark' ? 'Light theme' : 'Dark theme'; }
+
+// ---------- small helpers ----------
+let toastT; function toast(msg) { const el = $('#status'); el.textContent = msg; el.dataset.s = ''; clearTimeout(toastT); toastT = setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 1600); }
+function lineNums() { return store.pref.get('nums') !== '0'; }
+function fileName(suffix) { return ((S.pad?.title || 'jotex').replace(/[^\w-]+/g, '_') || 'jotex') + suffix; }
+function saveNow() { clearTimeout(saveT); if (!S.pad) return; store.savePad(S.pad); drawRail(); if (isRemote()) sync.flush(); else toast('Saved'); }
 
 // ---------- switcher (Ctrl/Cmd+K) ----------
 function openSwitcher() {
@@ -274,7 +381,7 @@ async function route() {
       const key = 'l_i' + [...raw].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7).toString(16);
       if (!store.loadPad(key)) { const o = JSON.parse(raw), pad = store.newPad('problemset', o.title || 'Worksheet', o.problems || []); pad.id = key; pad.macros = o.macros || ''; store.savePad(pad); }
       return openPad(key);
-    } catch { banner('That worksheet link could not be read.'); }
+    } catch { banner('Invalid link'); }
   }
   if (n && store.TYPES[n[1]]) return create(n[1]);
   const q = new URLSearchParams(location.search).get('src');
@@ -286,20 +393,21 @@ async function route() {
 // ---------- boot ----------
 function applyHostContext(c) {
   const r = document.documentElement;
-  if (c.theme) r.style.colorScheme = c.theme;
+  applyTheme();
   for (const [k, v] of Object.entries(c.styles?.variables || {})) if (v) r.style.setProperty(k, v);
   if (c.styles?.css?.fonts) { let s = $('#hostfonts'); if (!s) { s = document.createElement('style'); s.id = 'hostfonts'; document.head.appendChild(s); } s.textContent = c.styles.css.fonts; }
   const si = c.safeAreaInsets; if (si) r.style.setProperty('--safe-b', (si.bottom || 0) + 'px');
 }
 function sizeInline() { if (!embed || host.context.displayMode !== 'inline') return; requestAnimationFrame(() => host.size(document.documentElement.scrollWidth, document.documentElement.scrollHeight)); }
 
-loadMathJax().then(tex => { S.texBase = tex; if (S.pad) { S.tex = texFor(S.pad); S.cards.forEach((r, id) => { attachMath(r); refreshCard(id); }); } }).catch(() => banner('Could not load the math renderer. Previews are unavailable.'));
+applyTheme();
+loadMathJax().then(tex => { S.texBase = tex; if ($('#ref').open) drawRef(); else refDrawn = false; if (S.pad) { S.tex = texFor(S.pad); S.cards.forEach((r, id) => { attachMath(r); refreshCard(id); }); } }).catch(() => banner('Could not load the math renderer. Previews are unavailable.'));
 window.addEventListener('hashchange', () => { if (!embed) route(); });
 if (embed) {
   document.documentElement.dataset.embed = '1';
   host.on('context', c => { applyHostContext(c); document.documentElement.dataset.mode = c.displayMode || ''; if (S.pad) buildMain(); });
   host.on('tool-result', r => { const id = r?.structuredContent?.padId; if (id) openPad(id); });
-  host.init().then(() => { drawRail(); if (!S.pad) { const l = store.lastOpened(); if (l && store.loadPad(l)) openPad(l); else $('#main').innerHTML = '<p class="muted pad">Ask Claude to open a scratchpad or make a worksheet, or create a pad with + New.</p>'; } }).catch(() => { $('#main').innerHTML = '<p class="pad">Could not connect to the host.</p>'; });
+  host.init().then(() => { drawRail(); if (!S.pad) { const l = store.lastOpened(); if (l && store.loadPad(l)) openPad(l); else $('#main').innerHTML = '<p class="muted pad">No pad open</p>'; } }).catch(() => { $('#main').innerHTML = '<p class="pad muted">Not connected</p>'; });
 } else route();
 drawRail();
 window.__jotex = { S, store, openPad, create };

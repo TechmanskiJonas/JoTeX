@@ -10,7 +10,9 @@ const MAX_BODY = 400_000;
 async function limited(env, request, kind) {
   if (!env.WRITE_LIMIT) return false; // not configured (local tests)
   const ip = request.headers.get('cf-connecting-ip') || 'local';
-  const { success } = await (kind === 'write' ? env.WRITE_LIMIT : env.READ_LIMIT).limit({ key: ip });
+  const lim = kind === 'write' ? env.WRITE_LIMIT : env.READ_LIMIT;
+  if (!lim) return false;
+  const { success } = await lim.limit({ key: ip });
   return !success;
 }
 

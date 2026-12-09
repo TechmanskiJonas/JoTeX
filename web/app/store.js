@@ -12,8 +12,8 @@ const readIdx = () => { try { return JSON.parse(LS.get('jotex:index') || '[]') |
 const writeIdx = a => LS.set('jotex:index', JSON.stringify(a));
 
 export const TYPES = {
-  scratch: { label: 'Scratchpad', hint: 'Blank LaTeX with live preview' },
-  problemset: { label: 'Problem set', hint: 'Problems with a pad each' },
+  scratch: { label: 'Scratchpad' },
+  problemset: { label: 'Problem set' },
 };
 
 export function listPads() {
@@ -47,8 +47,8 @@ export function newPad(type = 'scratch', title = '', problems = []) {
 export const httpTransport = base => {
   const j = async (path, init) => {
     const r = await fetch(base + path, init);
-    if (r.status === 404) throw Object.assign(new Error('This pad was not found. It may have expired (pads are deleted 30 days after last use).'), { gone: true });
-    if (r.status === 429) throw new Error('Too many requests, retrying shortly.');
+    if (r.status === 404) throw Object.assign(new Error('Pad not found or expired'), { gone: true });
+    if (r.status === 429) throw new Error('Busy, retrying');
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Server error ' + r.status);
     return r.json();
   };
@@ -105,5 +105,6 @@ export function createSync(getTransport, { onChange, onStatus }) {
     start(pad) { current = pad; pollMs = 3000; clearTimeout(pollT); pollT = setTimeout(tick, 600); },
     stop() { current = null; clearTimeout(pollT); },
     now: () => tick(),
+    flush() { for (const [k, tm] of timers) { clearTimeout(tm); timers.delete(k); } const pad = current; const d = pad && dirty.get(pad.id); if (!d || !d.size) { onStatus('saved'); return; } [...d].forEach(pid => flush(pad, pid)); },
   };
 }

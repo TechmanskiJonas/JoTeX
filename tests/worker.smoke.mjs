@@ -33,5 +33,7 @@ try {
   assert.equal((await fetch(`${base}/api/pads/${id}/feedback`, { method: 'DELETE', body: '{}' })).status, 200);
   assert.equal((await fetch(`${base}/api/pads/${'0'.repeat(32)}`)).status, 404);
   assert.equal((await fetch(base + '/mcp')).status, 405);
+  const fl = (await rpc('tools/call', { name: 'feedback_link', arguments: { kind: 'bug', summary: 'Tab broke', details: 'In dfrac' } })).result;
+  assert.match(fl.structuredContent.url, /^https:\/\/github\.com\/TechmanskiJonas\/JoTeX\/issues\/new\?title=%5Bbug%5D%20Tab%20broke/);
   console.log('worker smoke ok');
 } catch (e) { console.error(e, '\n--- wrangler log ---\n' + log); process.exitCode = 1; } finally { stop(); }

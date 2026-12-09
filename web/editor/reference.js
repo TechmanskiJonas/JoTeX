@@ -1,0 +1,20 @@
+// LaTeX reference: [category, [[shown LaTeX, inserted snippet ('#' = caret), search words]]]. Snippet defaults to shown.
+const g = s => s.split(' ').map(n => ['\\' + n, '\\' + n, n]);
+export const REFERENCE = [
+  ['Basics', [['x', '$#$', 'inline math dollar'], ['\\displaystyle\\sum x', '\\[\n  #\n\\]', 'display block equation'], ['x^{2}', '^{#}', 'power exponent superscript'], ['x_{i}', '_{#}', 'subscript index'],
+    ['\\frac{a}{b}', '\\frac{#}{}', 'fraction divide'], ['\\sqrt{x}', '\\sqrt{#}', 'square root'], ['\\sqrt[n]{x}', '\\sqrt[#]{}', 'nth root cube'], ['\\text{if}', '\\text{#}', 'words text in math'], ['a\\cdot b', '\\cdot ', 'multiply dot times']]],
+  ['Greek', g('alpha beta gamma delta epsilon theta lambda mu pi rho sigma tau phi omega Gamma Delta Theta Lambda Sigma Phi Omega')],
+  ['Operators', [['\\pm', '\\pm ', 'plus minus'], ['\\times', '\\times ', 'multiply cross'], ['\\div', '\\div ', 'divide'], ['\\cdot', '\\cdot ', 'dot multiply'], ['\\circ', '\\circ ', 'compose degree'], ['\\infty', '\\infty', 'infinity'], ['\\%', '\\%', 'percent']]],
+  ['Relations', [['\\neq', '\\neq ', 'not equal'], ['\\leq', '\\leq ', 'less or equal'], ['\\geq', '\\geq ', 'greater or equal'], ['\\approx', '\\approx ', 'approximately'], ['\\equiv', '\\equiv ', 'equivalent congruent'], ['\\sim', '\\sim ', 'similar'], ['\\propto', '\\propto ', 'proportional'], ['\\ll', '\\ll ', 'much less']]],
+  ['Sets and logic', [['\\in', '\\in ', 'element of'], ['\\notin', '\\notin ', 'not element'], ['\\subseteq', '\\subseteq ', 'subset'], ['\\cup', '\\cup ', 'union'], ['\\cap', '\\cap ', 'intersection'], ['\\emptyset', '\\emptyset', 'empty set'],
+    ['\\mathbb{R}', '\\mathbb{#}', 'real numbers integers naturals'], ['\\forall', '\\forall ', 'for all'], ['\\exists', '\\exists ', 'there exists'], ['\\neg', '\\neg ', 'not'], ['\\land', '\\land ', 'and'], ['\\lor', '\\lor ', 'or'], ['\\implies', '\\implies ', 'implies then'], ['\\iff', '\\iff ', 'if and only if']]],
+  ['Arrows', [['\\to', '\\to ', 'arrow tends'], ['\\Rightarrow', '\\Rightarrow ', 'implies double arrow'], ['\\Leftrightarrow', '\\Leftrightarrow ', 'equivalent'], ['\\mapsto', '\\mapsto ', 'maps to'], ['\\leftarrow', '\\leftarrow ', 'left arrow']]],
+  ['Calculus', [['\\lim_{x\\to 0}', '\\lim_{x \\to #}', 'limit'], ['\\int_a^b f(x)\\,dx', '\\int_{#}^{} \\,dx', 'integral definite'], ['\\int', '\\int ', 'integral indefinite'], ['\\sum_{i=1}^{n}', '\\sum_{i=1}^{#}', 'sum sigma series'], ['\\prod_{i=1}^{n}', '\\prod_{i=1}^{#}', 'product'],
+    ['\\frac{d}{dx}', '\\frac{d}{dx}', 'derivative'], ['\\frac{\\partial f}{\\partial x}', '\\frac{\\partial #}{\\partial }', 'partial derivative'], ['f\'(x)', "f'(#)", 'prime derivative'], ['\\nabla', '\\nabla ', 'gradient nabla del']]],
+  ['Functions', g('sin cos tan ln log exp max min').map(([s, i, w]) => [s + ' x', i + ' ', w])],
+  ['Brackets', [['\\left( \\frac{a}{b} \\right)', '\\left(#\\right)', 'parentheses auto size'], ['\\left[ x \\right]', '\\left[#\\right]', 'square brackets'], ['\\{ x \\}', '\\{#\\}', 'braces set'], ['|x|', '|#|', 'absolute value'], ['\\lVert v \\rVert', '\\lVert #\\rVert', 'norm'], ['\\langle u,v \\rangle', '\\langle #\\rangle', 'angle inner product']]],
+  ['Accents and fonts', [['\\hat{x}', '\\hat{#}', 'hat'], ['\\bar{x}', '\\bar{#}', 'bar mean'], ['\\vec{v}', '\\vec{#}', 'vector arrow'], ['\\dot{x}', '\\dot{#}', 'dot time derivative'], ['\\overline{AB}', '\\overline{#}', 'overline segment'], ['\\mathbf{v}', '\\mathbf{#}', 'bold'], ['\\mathcal{L}', '\\mathcal{#}', 'calligraphic script']]],
+  ['Structures', [['\\begin{aligned} a&=b \\\\ &=c \\end{aligned}', '\\begin{aligned}\n  # &= \\\\\n  &= \n\\end{aligned}', 'aligned steps equations'], ['\\begin{cases} 1 & x>0 \\\\ 0 & x\\le 0 \\end{cases}', '\\begin{cases}\n  # & \\\\\n   & \n\\end{cases}', 'cases piecewise'],
+    ['\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}', '\\begin{pmatrix}\n  # & \\\\\n   & \n\\end{pmatrix}', 'matrix'], ['\\binom{n}{k}', '\\binom{#}{}', 'binomial choose']]],
+  ['Spacing', [['a\\,b', '\\,', 'thin space'], ['a\\quad b', '\\quad ', 'quad space'], ['a \\\\ b', '\\\\\n', 'new line break']]],
+];

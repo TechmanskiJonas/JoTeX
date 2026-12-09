@@ -51,6 +51,42 @@ for (const [w, h, scheme] of [[1280, 800, 'light'], [800, 700, 'light'], [390, 7
   await pg.keyboard.press('Control+k'); await pg.waitForSelector('#switcher[open]'); assert.ok(await pg.locator('#swl [data-i]').count() >= 2); await pg.keyboard.press('Escape');
   await ctx.close();
 }
+// dark by default; block menu; reference; Ctrl+S; feedback opens GitHub
+{
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' }), pg = await ctx.newPage();
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const opened = []; await pg.exposeFunction('__opened', u => opened.push(u)); await pg.addInitScript(() => { window.open = u => { window.__opened(u); return null; }; });
+  await pg.goto(base + '#/new/scratch'); await pg.waitForSelector('.t-scratch'); await pg.waitForFunction(() => window.__jotex.S.texBase);
+  const bg = await pg.evaluate(() => getComputedStyle(document.body).backgroundColor); assert.notEqual(bg, 'rgb(255, 255, 255)', 'dark even when the OS is light: ' + bg);
+  await pg.locator('.t-scratch textarea').click(); await pg.keyboard.type('$x^2');
+  // code block menu
+  await pg.locator('[data-blkbtn]').click(); await pg.locator('[data-b=copy]').click();
+  assert.equal(await pg.evaluate(() => navigator.clipboard.readText()), '$x^2$');
+  await pg.locator('[data-blkbtn]').click(); await pg.locator('[data-b=clear]').click(); assert.equal(await pg.locator('.t-scratch textarea').inputValue(), '');
+  await pg.locator('[data-blkbtn]').click(); await pg.locator('[data-b=undo]').click(); assert.equal(await pg.locator('.t-scratch textarea').inputValue(), '$x^2$');
+  await pg.locator('[data-blkbtn]').click(); await pg.locator('[data-b=nums]').click(); assert.equal(await pg.locator('.jx-ed.nums').count(), 0, 'line numbers off');
+  await pg.locator('[data-blkbtn]').click(); await pg.locator('[data-b=nums]').click(); assert.equal(await pg.locator('.jx-ed.nums').count(), 1, 'line numbers on');
+  const dl = pg.waitForEvent('download'); await pg.locator('[data-blkbtn]').click(); await pg.locator('[data-b=download]').click(); assert.match((await dl).suggestedFilename(), /\.tex$/);
+  // reference: search, insert at caret
+  await pg.locator('.t-scratch textarea').click(); await pg.keyboard.press('End');
+  await pg.locator('#refBtn').click(); await pg.waitForSelector('#ref[open] .refi svg');
+  await pg.locator('#refq').fill('fraction'); await pg.locator('.refi').first().click();
+  assert.equal(await pg.locator('.t-scratch textarea').inputValue(), '$x^2$\\frac{}{}', 'snippet inserted');
+  await pg.screenshot({ path: `${out}/reference-1280.png` });
+  await pg.locator('#refClose').click();
+  // Ctrl+S
+  await pg.locator('.t-scratch textarea').click(); await pg.keyboard.press('Control+s'); assert.equal(await pg.locator('#status').innerText(), 'Saved');
+  // theme toggle
+  await pg.locator('#moreBtn').click(); await pg.locator('[data-act=theme]').click();
+  assert.equal(await pg.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 255, 255)', 'light after toggle');
+  // feedback -> GitHub issue
+  await pg.locator('#moreBtn').click(); await pg.locator('[data-act=feedback]').click(); await pg.waitForSelector('#feedback[open]');
+  await pg.locator('#fbSend').click(); assert.match(await pg.locator('#fbStatus').innerText(), /few words/);
+  await pg.locator('label:has(input[value=idea])').click(); await pg.locator('#fbMsg').fill('Symbol palette please');
+  await pg.locator('#fbSend').click(); await pg.waitForFunction(() => !document.querySelector('#feedback').open);
+  assert.equal(opened.length, 1); assert.match(opened[0], /github\.com\/TechmanskiJonas\/JoTeX\/issues\/new\?title=%5Bidea%5D%20Symbol%20palette%20please/); assert.match(opened[0], /labels=enhancement/);
+  await ctx.close();
+}
 // fallback link: percent-encoded JSON worksheet, opened twice must not duplicate
 {
   const ctx = await b.newContext({ viewport: { width: 900, height: 700 } }), pg = await ctx.newPage();

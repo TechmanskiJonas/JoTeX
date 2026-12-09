@@ -32,6 +32,15 @@ assert.equal(await pg.evaluate(() => window.ed.value), 'hello\n', 'redo');
 await pg.evaluate(() => { window.ed.value = 'a'.repeat(30) + ' ' + 'word '.repeat(80) + '\\alpha $x$'; });
 const m = await pg.evaluate(() => { const h = document.querySelector('.jx-hl').getBoundingClientRect(), t = window.ed.el.getBoundingClientRect(); return { dh: Math.abs(h.height - t.height), sb: window.ed.el.scrollHeight - window.ed.el.clientHeight }; });
 assert.ok(m.dh <= 2 && m.sb <= 2, 'alignment ' + JSON.stringify(m));
+// line numbers: one block per source line, caret line marked, wrapped lines keep their number
+await pg.evaluate(() => { window.ed.value = 'a\n' + 'long '.repeat(60) + '\n\nlast'; window.ed.el.focus(); window.ed.select(3); });
+assert.equal(await pg.locator('.jx-hl .l').count(), 4, 'four lines');
+assert.equal(await pg.locator('.jx-hl .l').nth(1).evaluate(e => e.classList.contains('cur')), true, 'caret line highlighted');
+const wrapOk = await pg.evaluate(() => { const ta = window.ed.el, h = document.querySelector('.jx-hl'); return Math.abs(h.scrollHeight - ta.scrollHeight) <= 3; });
+assert.ok(wrapOk, 'wrapped line heights match the textarea');
+// caret x position matches: the mirror and the textarea share padding (line-number gutter)
+const padOk = await pg.evaluate(() => getComputedStyle(window.ed.el).paddingLeft === getComputedStyle(document.querySelector('.jx-hl')).paddingLeft);
+assert.ok(padOk, 'gutter padding identical');
 // soft-keyboard path: insertText fires beforeinput/input without keydown
 await pg.evaluate(() => { window.ed.value = ''; window.ed.focus(); });
 for (const ch of '$\\frac') await pg.keyboard.insertText(ch);

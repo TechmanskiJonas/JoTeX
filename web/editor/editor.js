@@ -1,15 +1,24 @@
 // JoTeX editor: transparent <textarea> over a highlighted <pre>, with the keystroke engine and own undo/redo.
 import { keystroke } from './engine.js';
-import { highlight } from './highlight.js';
+import { highlightLines } from './highlight.js';
 
-export function createEditor(host, { value = '', label = 'LaTeX', onChange = () => {}, placeholder = '' } = {}) {
-  host.classList.add('jx-ed');
+export function createEditor(host, { value = '', label = 'LaTeX', onChange = () => {}, placeholder = '', lineNumbers = true } = {}) {
+  host.classList.add('jx-ed'); host.classList.toggle('nums', lineNumbers);
   host.innerHTML = '<pre class="jx-hl" aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>';
   const pre = host.firstChild, ta = host.lastChild;
   ta.setAttribute('aria-label', label); ta.placeholder = placeholder; ta.value = value;
-  let anchors = [], undo = [], redo = [], lastKind = '', lastT = 0;
+  let anchors = [], undo = [], redo = [], lastKind = '', lastT = 0, cur = -1;
   const snap = () => ({ v: ta.value, s: ta.selectionStart, e: ta.selectionEnd });
-  const draw = () => { pre.innerHTML = highlight(ta.value, anchors); ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+  const draw = () => {
+    pre.innerHTML = highlightLines(ta.value, anchors).map(l => '<div class="l">' + (l || '\u200b') + '</div>').join('');
+    cur = -1; mark(); ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px';
+  };
+  const mark = () => { // highlight the caret's line
+    let n = 0; const s = ta.selectionStart; for (let i = 0; i < s; i++) if (ta.value.charCodeAt(i) === 10) n++;
+    if (n === cur) return; pre.children[cur]?.classList.remove('cur'); pre.children[n]?.classList.add('cur'); cur = n;
+  };
+  for (const ev of ['keyup', 'click', 'focus', 'select']) ta.addEventListener(ev, mark);
+  document.addEventListener('selectionchange', () => { if (document.activeElement === ta) mark(); });
   const push = kind => { // coalesce runs of plain typing into one undo step
     const now = Date.now();
     if (!(kind === 'type' && lastKind === 'type' && now - lastT < 900)) { undo.push(snap()); if (undo.length > 300) undo.shift(); }
@@ -54,7 +63,11 @@ export function createEditor(host, { value = '', label = 'LaTeX', onChange = () 
     set value(v) { ta.value = v; undo = []; redo = []; draw(); },
     setAnchors(a) { anchors = a; draw(); },
     focus() { ta.focus(); },
-    select(s, e = s) { ta.focus(); ta.setSelectionRange(s, e); },
+    select(s, e = s) { ta.focus(); ta.setSelectionRange(s, e); mark(); },
+    undo() { restore(undo); }, redo() { restore(redo); },
+    selectAll() { ta.focus(); ta.select(); },
+    clear() { if (ta.value) apply({ value: '', start: 0, end: 0 }, 'edit'); ta.focus(); },
+    setLineNumbers(on) { host.classList.toggle('nums', on); draw(); },
     replaceRange(from, to, text, caret) { apply({ value: ta.value.slice(0, from) + text + ta.value.slice(to), start: caret ?? from + text.length, end: caret ?? from + text.length }, 'edit'); },
     onCaret(fn) { for (const ev of ['keyup', 'click', 'focus', 'input', 'select']) ta.addEventListener(ev, () => fn(ta.selectionStart, ta.value)); document.addEventListener('selectionchange', () => { if (document.activeElement === ta) fn(ta.selectionStart, ta.value); }); },
     insert(text) { const s = ta.selectionStart; apply({ value: ta.value.slice(0, s) + text + ta.value.slice(ta.selectionEnd), start: s + text.length, end: s + text.length }, 'edit'); },
