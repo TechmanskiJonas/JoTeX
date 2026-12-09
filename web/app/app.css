@@ -74,16 +74,19 @@ button.primary:hover{opacity:.88}
 .menu .danger{color:#d93025}
 .banner{padding:8px 14px;background:color-mix(in srgb,#c77700 16%,var(--jx-bg));border-bottom:1px solid var(--jx-line);font-size:13px}
 /* main */
-main{flex:1;min-height:0;overflow:auto;padding:12px 14px calc(24px + var(--safe-b,0px));outline:0}
+main{flex:1;min-height:0;overflow:auto;padding:12px 0 calc(24px + var(--safe-b,0px));outline:0;--px:20px}
 html[data-mode=inline] main{overflow:visible}
 .padhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
 .prog{color:var(--jx-muted);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{border:1px solid var(--jx-line);background:none;border-radius:99px;padding:3px 12px;font-size:13px;min-height:30px}
 .chips button[aria-pressed=true]{background:var(--jx-ink);color:var(--jx-bg);border-color:var(--jx-ink)}
-.cards{display:flex;flex-direction:column;max-width:1500px;margin:0 auto}
-.card{padding:18px 0 20px;border-bottom:1px solid var(--jx-line);min-width:0}
-.card:first-child{padding-top:6px}
+.padhead{padding:0 var(--px)}
+.cards{display:flex;flex-direction:column}
+.card{padding:22px 0 0;min-width:0}
+.card:first-child{padding-top:4px}
+.card>.chead,.card>.q,.card>.notes{margin-left:var(--px);margin-right:var(--px)}
+.card+.card .panes,.card .panes{border-width:1px 0}
 .card[hidden]{display:none}
 .t-scratch .card{border:0;padding:0}
 /* scratchpad: the split fills the whole main area, edge to edge */
@@ -91,7 +94,7 @@ main:has(.t-scratch){padding:0;display:flex;flex-direction:column}
 main:has(.t-scratch) .padhead:empty{display:none}
 .t-scratch{flex:1;max-width:none;width:100%}
 .t-scratch .card{flex:1;display:flex;flex-direction:column}
-.t-scratch .panes{flex:1;border:0}
+.t-scratch .card .panes{flex:1;border:0}
 .chead{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .chead h2{margin:0;font-size:14px;font-weight:650}
 .meta{color:var(--jx-muted);font-size:12px}
@@ -111,14 +114,14 @@ main:has(.t-scratch) .padhead:empty{display:none}
 .mini{border-top:1px solid var(--jx-line);margin-top:6px;padding:6px 10px;background:var(--jx-surface);overflow-x:auto;position:sticky;bottom:calc(6px + var(--safe-b,0px))}
 .mini[hidden]{display:none}
 .mini{display:none}
-.notes{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.notes{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .notes:empty{display:none}
 .note{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;line-height:22px;border-left:3px solid var(--sev);background:color-mix(in srgb,var(--sev) 9%,transparent);padding:7px 8px}
 .note .num{display:inline-grid;place-items:center;line-height:1;padding:0;border:0;background:var(--sev);color:#fff;border-radius:5px;min-width:22px;height:22px;font-size:12px;font-weight:600}
 .note .x{border:0;background:none;color:var(--jx-muted);min-width:28px;height:28px;margin:-3px -2px -3px 0;padding:0;line-height:28px;border-radius:6px}
 .note .x:hover{background:color-mix(in srgb,var(--jx-ink) 8%,transparent)}
 .lost{color:var(--jx-muted);font-size:12px}
-.addwrap{max-width:1500px;margin:16px auto 0}
+.addwrap{margin:22px var(--px) 0}
 .addwrap>button{border:1px dashed var(--jx-line);background:none;padding:9px 14px;width:100%}
 .addform{display:grid;gap:8px;border:1px solid var(--jx-line);padding:12px}
 .addform label{display:grid;gap:4px;font-size:13px;color:var(--jx-muted)}
@@ -137,14 +140,15 @@ dialog textarea,#swq{width:100%;border:1px solid var(--jx-line);border-radius:8p
 #swl{max-height:50vh;overflow:auto}
 /* narrow: one column, Write | Preview | Split */
 @container jx (max-width:559px){
-  main{padding:8px 12px calc(20px + var(--safe-b,0px))}
+  main{padding:8px 0 calc(20px + var(--safe-b,0px));--px:12px}
   .panes{grid-template-columns:minmax(0,1fr)}
   .pane.p{border-left:0;border-top:1px solid var(--jx-line)}
   .jx[data-view=preview] .pane.p{border-top:0}
   .jx[data-view=write] .pane.p{display:none}
   .jx[data-view=write] .mini{display:block}
   .jx[data-view=preview] .pane.w{display:none}
-  .card{padding:14px 0 16px}
+  .card{padding:18px 0 0}
+  .blk{font-size:16px}
   .jx-ed textarea{font-size:16px}
   .jx-mirror{font-size:16px}
   .jx-ed .jx-hl{font-size:16px}
@@ -190,11 +194,13 @@ button.ghost{border:0!important;background:none;text-decoration:underline;paddin
 
 /* code block actions */
 .pane.w{position:relative}
-.blk{position:absolute;top:4px;right:4px;z-index:5}
-button.icon.sm{width:28px;height:28px;font-size:14px;background:color-mix(in srgb,var(--jx-bg) 85%,transparent);opacity:0;transition:opacity .12s}
+.blk{position:absolute;top:8px;right:6px;z-index:5;font-size:13.5px}
+button.icon.sm{width:1.9em;height:1.6em;padding:0;border-radius:4px;background:transparent;color:var(--jx-muted);opacity:0;transition:opacity .12s}
+button.icon.sm svg{width:14px;height:14px;display:block}
+button.icon.sm:hover,button.icon.sm[aria-expanded=true]{background:color-mix(in srgb,var(--jx-ink) 10%,transparent);color:var(--jx-ink)}
 .pane.w:hover button.icon.sm,.pane.w:focus-within button.icon.sm,button.icon.sm[aria-expanded=true]{opacity:1}
 @media (hover:none){button.icon.sm{opacity:.8}}
-.blk .menu{top:calc(100% + 2px);min-width:170px}
+.blk .menu{top:calc(100% + 4px);min-width:170px;font-size:14px}
 .menu [role=menuitemcheckbox][aria-checked=true]::after{content:'✓';margin-left:auto;padding-left:12px}
 .chip[hidden]{display:none}
 .addwrap>button{font-size:18px;line-height:1;color:var(--jx-muted)}
