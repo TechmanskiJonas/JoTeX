@@ -44,3 +44,8 @@ test('percent: comment hidden, \\% prints a bare percent, \\\\% is break plus co
   assert.equal(R('R\\&D \\#1 a\\_b').html, 'R&amp;D #1 a_b');
   assert.match(R('$5\\%$').html, /<m>5\\%<\/m>/);
 });
+
+test('wide statements space commas but leave \\, alone', () => {
+  const seen = []; render('$f(x,y)$ and $2x\\,dx$', { tex: s => { seen.push(s); return ''; }, wide: true });
+  assert.deepEqual(seen, ['f(x,\\, y)', '2x\\,dx']);
+});

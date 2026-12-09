@@ -42,7 +42,7 @@ document.getElementById('app').innerHTML = `
       <div class="seg" id="seg" role="group" aria-label="View">${['write', 'preview', 'split'].map(v => `<button data-v="${v}" aria-pressed="${S.view === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div>
       <button class="primary" id="check" hidden title="Ask Claude to check your work">Check</button>
       <button class="icon" id="refBtn" aria-label="LaTeX reference" title="LaTeX reference"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h7.5L13 5v8.5H3z M10.5 2.5V5H13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.5 8h5M5.5 10.5h3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
-      <div class="more"><button class="icon" id="moreBtn" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">⋯</button>
+      <div class="more"><button class="icon" id="moreBtn" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="12.5" cy="8" r="1.3" fill="currentColor"/></svg></button>
         <div class="menu right" id="moreMenu" role="menu" hidden>
           <button role="menuitem" data-act="share">Share link</button>
           <button role="menuitem" data-act="copywork">Copy as text</button>
@@ -136,7 +136,7 @@ function buildCard(p) {
   const pad = S.pad, el = document.createElement('article'); el.className = 'card'; el.dataset.id = p.id; el.dataset.sec = p.section || '';
   const scratch = pad.type === 'scratch';
   el.innerHTML = `${scratch ? '' : `<div class="chead"><h2>${esc(p.id)}</h2><span class="meta">${esc(p.section || '')}${p.points != null ? `${p.section ? ' · ' : ''}${p.points} pts` : ''}</span><span class="chip" data-chip></span></div><div class="q" data-q></div>`}
-  <div class="panes"><div class="pane w"><div class="blk"><button class="icon sm" data-blkbtn aria-label="Code actions" aria-haspopup="menu" aria-expanded="false">⋯</button><div class="menu right" data-blkmenu role="menu" hidden>
+  <div class="panes"><div class="pane w"><div class="blk"><button class="icon sm" data-blkbtn aria-label="Code actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="12.5" cy="8" r="1.3" fill="currentColor"/></svg></button><div class="menu right" data-blkmenu role="menu" hidden>
     <button role="menuitem" data-b="copy">Copy</button><button role="menuitem" data-b="download">Download</button>
     <button role="menuitem" data-b="undo">Undo</button><button role="menuitem" data-b="redo">Redo</button>
     <button role="menuitem" data-b="all">Select all</button><button role="menuitem" data-b="clear">Clear</button>

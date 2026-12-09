@@ -48,7 +48,7 @@ export function render(src, { tex, errs = [], wide = false, anchors = [] }) {
     out += textAt(i, d[2] && p - 1 >= i && src[p - 1] === '\n' ? p - 1 : p);
     const c = src.indexOf(d[1], p + d[0].length);
     if (c < 0) { out += '<span class="open">' + esc(d[0]) + '</span>' + text0(src.slice(p + d[0].length)); errs.push('Unclosed ' + d[0] + ' (still typing?)'); break; }
-    let m = src.slice(p + d[0].length, c); if (wide) m = m.replace(/,(?!\})\s*/g, ',\;\\, ');
+    let m = src.slice(p + d[0].length, c); if (wide) m = m.replace(/(?<!\\),(?!\})\s*/g, ',\\, ');
     out += mathAt(p, c + d[1].length, tex(m, d[2], errs), d[2]);
     i = c + d[1].length; if (d[2] && src[i] === '\n') i++;
   }
