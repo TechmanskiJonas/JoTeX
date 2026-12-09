@@ -123,7 +123,13 @@ function progressText() {
 
 function buildMain() {
   const pad = S.pad, main = $('#main'); S.cards.clear();
-  if (compact()) { main.innerHTML = `<div class="compactcard"><div><b>${esc(pad.title)}</b><div class="muted">${esc(progressText() || TYPE_LABEL(pad))}</div></div><button class="primary" id="openPanel">Open</button></div>`; $('#openPanel').onclick = () => host.requestDisplayMode('fullscreen').catch(() => {}); sizeInline(); return; }
+  if (compact()) {
+    const n = pad.problems.length, done = pad.problems.filter(x => x.work.trim()).length, notes = pad.feedback.length;
+    const meta = pad.type === 'scratch' ? 'Scratchpad' : [`${n} problem${n === 1 ? '' : 's'}`, done ? `${done} answered` : '', notes ? `${notes} note${notes === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
+    main.innerHTML = `<div class="compactcard" id="openRow"><span class="ic">${ICON[pad.type] || ''}</span><div class="cc-t"><b>${esc(pad.title || 'Untitled')}</b><span>${esc(meta)}</span></div><button class="primary" id="openPanel">Open</button></div>`;
+    const open = () => host.requestDisplayMode('fullscreen').catch(() => {});
+    $('#openRow').onclick = open; sizeInline(); return;
+  }
   const sections = [...new Set(pad.problems.map(p => p.section).filter(Boolean))];
   main.innerHTML = `<div class="padhead">${pad.type !== 'scratch' ? `<span class="prog" id="prog">${esc(progressText())}</span>` : ''}${sections.length ? `<div class="chips" id="chips">${['All', ...sections].map(s => `<button data-sec="${esc(s)}" aria-pressed="${s === S.filter}">${esc(s)}</button>`).join('')}</div>` : ''}</div><div class="cards t-${pad.type}" id="cards"></div>${pad.type !== 'scratch' && !isRemote() ? '<div class="addwrap"><button id="addProblem" aria-label="Add problem">+</button></div>' : ''}`;
   const host_ = $('#cards'); pad.problems.forEach(p => host_.appendChild(buildCard(p))); applyFilter();
@@ -404,7 +410,7 @@ function applyHostContext(c) {
   if (c.styles?.css?.fonts) { let s = $('#hostfonts'); if (!s) { s = document.createElement('style'); s.id = 'hostfonts'; document.head.appendChild(s); } s.textContent = c.styles.css.fonts; }
   const si = c.safeAreaInsets; if (si) r.style.setProperty('--safe-b', (si.bottom || 0) + 'px');
 }
-function sizeInline() { if (!embed || host.context.displayMode !== 'inline') return; requestAnimationFrame(() => host.size(document.documentElement.scrollWidth, document.documentElement.scrollHeight)); }
+function sizeInline() { if (!embed || host.context.displayMode !== 'inline') return; requestAnimationFrame(() => { const m = $('#main'), b = $('.banner'); host.size(document.documentElement.clientWidth, Math.ceil(m.getBoundingClientRect().height + (b && !b.hidden ? b.offsetHeight : 0))); }); }
 
 applyTheme();
 loadMathJax().then(tex => { S.texBase = tex; if ($('#ref').open) drawRef(); else refDrawn = false; if (S.pad) { S.tex = texFor(S.pad); S.cards.forEach((r, id) => { attachMath(r); refreshCard(id); }); } }).catch(() => banner('Could not load the math renderer. Previews are unavailable.'));

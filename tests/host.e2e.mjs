@@ -71,6 +71,8 @@ await pg.waitForFunction(() => window.log.some(m => m.params?.name === 'jotex_se
 await pg.evaluate(() => { window.mode = 'inline'; document.getElementById('v').contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: { displayMode: 'inline' } }, '*'); });
 await fr.locator('.compactcard').waitFor();
 await pg.waitForFunction(() => window.log.some(m => m.method === 'ui/notifications/size-changed'));
+{ const h = await pg.evaluate(() => window.log.filter(m => m.method === 'ui/notifications/size-changed').pop().params.height); assert.ok(h > 40 && h < 100, 'inline height fits the card: ' + h); }
+await fr.locator('.compactcard').screenshot({ path: (process.env.SHOTS || '/tmp/jotex-shots') + '/inline.png' });
 await fr.locator('#openPanel').click(); await fr.locator('.card').first().waitFor();
 assert.deepEqual(errs, [], 'page errors');
 await b.close(); srv.close(); console.log('host e2e ok');
