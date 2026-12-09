@@ -1,4 +1,4 @@
-.jx-prev{font:15px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+.jx-prev{font:calc(14px + var(--dz,0px))/1.7 var(--jx-font,system-ui,sans-serif);overflow-wrap:anywhere}
 .jx-prev mjx-container{margin:0!important}
 .jx-prev .mj.disp{display:block;text-align:center;margin:.35em 0;overflow-x:auto}
 .jx-prev .mj{cursor:pointer}

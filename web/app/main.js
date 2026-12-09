@@ -51,6 +51,7 @@ document.getElementById('app').innerHTML = `
           <button role="menuitem" data-act="macros">Macros</button>
           <button role="menuitem" data-act="pin">Pin</button>
           <button role="menuitem" data-act="theme">Light theme</button>
+          <div class="sz" role="group" aria-label="Text size"><span>Text size</span><button data-sz="-1" aria-label="Smaller text">A−</button><button data-sz="1" aria-label="Larger text">A+</button></div>
           <button role="menuitem" data-act="feedback">Feedback</button>
           <button role="menuitem" data-act="delete" class="danger">Delete</button>
         </div></div>
@@ -255,6 +256,7 @@ menu($('#newBtn'), $('#newMenu')); menu($('#moreBtn'), $('#moreMenu'));
 document.addEventListener('click', () => { document.querySelectorAll('.menu').forEach(x => x.hidden = true); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.menu').forEach(x => x.hidden = true); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSwitcher(); } if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveNow(); } });
 $('#newMenu').addEventListener('click', e => { const b = e.target.closest('[data-new]'); if (b) create(b.dataset.new); });
+$('#moreMenu').addEventListener('click', e => { const b = e.target.closest('[data-sz]'); if (!b) return; e.stopPropagation(); store.pref.set('fs', String(Math.max(-2, Math.min(5, textSize() + Number(b.dataset.sz))))); applySize(); }, true);
 $('#moreMenu').addEventListener('click', async e => {
   const a = e.target.closest('[data-act]')?.dataset.act; if (!a || !S.pad) return;
   if (a === 'share') sharePad(); else if (a === 'copywork') { try { await navigator.clipboard.writeText(workText()); toast('Copied'); } catch { toast('Copy failed'); } }
@@ -358,6 +360,8 @@ $('#refl').addEventListener('click', async e => {
 
 // ---------- theme: the host's theme inside Claude, otherwise dark unless the user picked light ----------
 const curTheme = () => store.pref.get('theme') || (embed && host.context.theme) || 'dark';
+function textSize() { return Number(store.pref.get('fs')) || 0; }
+function applySize() { document.documentElement.style.setProperty('--dz', textSize() + 'px'); if (window.S || typeof S !== 'undefined') S.cards?.forEach(r => r.ed.setLineNumbers(lineNums())); }
 function applyTheme() { const t = curTheme(); document.documentElement.style.colorScheme = t; document.documentElement.dataset.theme = t; $('#moreMenu [data-act=theme]').textContent = t === 'dark' ? 'Light theme' : 'Dark theme'; }
 
 // ---------- small helpers ----------
@@ -413,7 +417,7 @@ function applyHostContext(c) {
 }
 function sizeInline() { if (!embed || host.context.displayMode !== 'inline') return; requestAnimationFrame(() => { const m = $('#main'), b = $('.banner'); host.size(document.documentElement.clientWidth, Math.ceil(m.getBoundingClientRect().height + (b && !b.hidden ? b.offsetHeight : 0))); }); }
 
-applyTheme();
+applyTheme(); applySize();
 loadMathJax().then(tex => { S.texBase = tex; if ($('#ref').open) drawRef(); else refDrawn = false; if (S.pad) { S.tex = texFor(S.pad); S.cards.forEach((r, id) => { attachMath(r); refreshCard(id); }); } }).catch(() => banner('Could not load the math renderer. Previews are unavailable.'));
 window.addEventListener('hashchange', () => { if (!embed) route(); });
 if (embed) {
