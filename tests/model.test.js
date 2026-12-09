@@ -45,3 +45,18 @@ test('digest shows raw LaTeX and notes', async () => {
   await run(s, 'addFeedback', { items: [{ problem_id: 'q', anchor: 'x^2', severity: 'warn', message: 'check' }] });
   const d = digest(await run(s, 'get')); assert.match(d, /Student LaTeX:\n\$x\^2\$/); assert.match(d, /\[warn\] on "x\^2": check/);
 });
+
+test('seedWork fills empty boxes, refuses to overwrite without consent', async () => {
+  const s = await ws();
+  const r = await run(s, 'seedWork', { items: [{ problem_id: 'q', work: '$\\frac{}{}$' }] });
+  assert.deepEqual(r.seeded, ['q']); assert.equal((await run(s, 'get')).problems.find(p => p.id === 'q').work, '$\\frac{}{}$');
+  await run(s, 'saveWork', { problem_id: 'q', text: 'mine' });
+  await assert.rejects(run(s, 'seedWork', { items: [{ problem_id: 'q', work: 'theirs' }] }), /already have student work/);
+  await run(s, 'seedWork', { items: [{ problem_id: 'q', work: 'theirs' }], overwrite: true });
+  assert.equal((await run(s, 'get')).problems.find(p => p.id === 'q').work, 'theirs');
+  assert.equal((await run(s, 'seedWork', { items: [{ problem_id: 'q', work: 'theirs' }] })).unchanged, true);
+  await assert.rejects(run(s, 'seedWork', { items: [{ problem_id: 'nope', work: 'x' }] }), /unknown problem_id/);
+});
+test('scratch pad can start with work', () => {
+  assert.equal(makePad({ id: 'a', type: 'scratch', work: '$x$' }).problems[0].work, '$x$');
+});

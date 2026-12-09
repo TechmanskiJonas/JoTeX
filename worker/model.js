@@ -28,11 +28,11 @@ function cleanProblem(p, existing, i) {
     section: str(p.section, LIMITS.section, 'section') || '', work: str(p.work, LIMITS.work, 'work') };
 }
 
-export function makePad({ id, type = 'problemset', title = '', problems = [], macros = '' }, now = Date.now()) {
+export function makePad({ id, type = 'problemset', title = '', problems = [], macros = '', work = '' }, now = Date.now()) {
   if (!TYPES.includes(type)) throw new PadError(`type must be one of ${TYPES.join(', ')}`);
   if (!Array.isArray(problems) || problems.length > LIMITS.problems) throw new PadError(`problems must be an array of at most ${LIMITS.problems}`);
   const pad = { id, type, title: str(title, LIMITS.title, 'title'), macros: str(macros, LIMITS.macros, 'macros'), problems: [], feedback: [], version: 1, created: now, updated: now, ttlDays: LIMITS.ttlDays };
-  if (type === 'scratch') pad.problems.push({ id: 'pad', statement: '', points: null, section: '', work: '' });
+  if (type === 'scratch') pad.problems.push({ id: 'pad', statement: '', points: null, section: '', work: str(work, LIMITS.work, 'work') });
   problems.forEach((p, i) => pad.problems.push(cleanProblem(p || {}, pad.problems, i)));
   return pad;
 }
@@ -58,6 +58,20 @@ export const ops = {
     const w = str(text ?? '', LIMITS.work, 'work');
     if (p.work === w) return { pad, changed: false };
     p.work = w; touch(pad, now); return { pad, changed: true };
+  },
+  seedWork(pad, { items, overwrite = false }, now) {
+    if (!Array.isArray(items) || !items.length) throw new PadError('items must be a non-empty array');
+    const plan = items.map(it => {
+      const p = pad.problems.find(x => x.id === (it && it.problem_id));
+      if (!p) throw new PadError(`unknown problem_id "${it && it.problem_id}"`, 404);
+      return [p, str(it.work ?? '', LIMITS.work, 'work')];
+    });
+    const busy = plan.filter(([p, w]) => p.work.trim() && p.work !== w).map(([p]) => p.id);
+    if (busy.length && !overwrite) throw new PadError(`problem(s) ${busy.join(', ')} already have student work; ask the student, then retry with overwrite: true`, 409);
+    const seeded = [];
+    for (const [p, w] of plan) if (p.work !== w) { p.work = w; seeded.push(p.id); }
+    if (!seeded.length) return { pad, changed: false, seeded };
+    touch(pad, now); return { pad, seeded };
   },
   setMeta(pad, { title, macros }, now) {
     if (title !== undefined) pad.title = str(title, LIMITS.title, 'title');
