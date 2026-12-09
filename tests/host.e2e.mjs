@@ -54,6 +54,19 @@ await pg.waitForFunction(() => window.log.some(m => m.method === 'ui/message'));
 const msg = await pg.evaluate(() => window.log.find(m => m.method === 'ui/message').params.content.text); assert.ok(msg.includes(padId), 'message names the worksheet');
 assert.ok(await pg.evaluate(() => window.log.some(m => m.method === 'ui/update-model-context')), 'model context updated');
 await pg.screenshot({ path: (process.env.SHOTS || '/tmp/jotex-shots') + '/host-panel.png' });
+// feedback from inside the panel goes through the app-only tool and is stored
+await fr.locator('#moreBtn').click(); await fr.locator('[data-act=feedback]').click();
+await fr.locator('#feedback[open]').waitFor();
+await fr.locator('#fbMsg').fill('Panel feedback from the host test');
+await fr.locator('.fbd summary').click(); assert.match(await fr.locator('#fbPreview').innerText(), /"mode": "panel"/);
+await fr.locator('#fbSend').click(); await fr.locator('#fbDone').waitFor();
+const fbl = await (await fetch(BASE + '/api/feedback', { headers: { authorization: 'Bearer local-test-token' } })).json();
+assert.ok(fbl.some(x => x.message === 'Panel feedback from the host test' && x.source === 'panel' && x.context?.mode === 'panel'), 'panel feedback stored with context');
+await fr.locator('#fbClose').click();
+// macros dialog also works without form submission (sandbox has no allow-forms)
+await fr.locator('#moreBtn').click(); await fr.locator('[data-act=macros]').click();
+await fr.locator('#macroText').fill('\\newcommand{\\R}{\\mathbb{R}}'); await fr.locator('#macroSave').click();
+await pg.waitForFunction(() => window.log.some(m => m.params?.name === 'jotex_set_meta' && m.params.arguments.macros?.includes('mathbb')));
 // inline mode shows a compact card and reports its size
 await pg.evaluate(() => { window.mode = 'inline'; document.getElementById('v').contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: { displayMode: 'inline' } }, '*'); });
 await fr.locator('.compactcard').waitFor();

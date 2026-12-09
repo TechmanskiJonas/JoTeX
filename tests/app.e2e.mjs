@@ -51,6 +51,24 @@ for (const [w, h, scheme] of [[1280, 800, 'light'], [800, 700, 'light'], [390, 7
   await pg.keyboard.press('Control+k'); await pg.waitForSelector('#switcher[open]'); assert.ok(await pg.locator('#swl [data-i]').count() >= 2); await pg.keyboard.press('Escape');
   await ctx.close();
 }
+// feedback dialog without a server: validation, error with GitHub fallback, draft kept
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 780 } }), pg = await ctx.newPage();
+  await pg.goto(base + '#/new/scratch'); await pg.waitForSelector('.t-scratch');
+  await pg.locator('#moreBtn').click(); await pg.locator('[data-act=feedback]').click(); await pg.waitForSelector('#feedback[open]');
+  await pg.locator('#fbSend').click(); assert.match(await pg.locator('#fbStatus').innerText(), /few words/);
+  await pg.locator('label:has(input[value=idea])').click(); assert.equal(await pg.locator('#fbMsgLabel').innerText(), 'What would make JoTeX better?');
+  await pg.locator('#fbMsg').fill('Add a symbol palette please');
+  await pg.locator('#fbEmail').fill('bad'); await pg.locator('#fbSend').click(); assert.match(await pg.locator('#fbStatus').innerText(), /email/);
+  await pg.locator('#fbEmail').fill('');
+  await pg.locator('#fbSend').click(); await pg.waitForSelector('#fbIssue:not([hidden])');
+  assert.match(await pg.locator('#fbStatus').innerText(), /Could not send/);
+  await pg.screenshot({ path: `${out}/feedback-390.png` });
+  await pg.locator('#fbCancel').click(); await pg.locator('#railOpen').click(); await pg.locator('#railFeedback').click();
+  assert.equal(await pg.locator('#fbMsg').inputValue(), 'Add a symbol palette please', 'draft kept');
+  assert.ok(await pg.locator('input[value=idea]').isChecked());
+  await ctx.close();
+}
 // fallback link: percent-encoded JSON worksheet, opened twice must not duplicate
 {
   const ctx = await b.newContext({ viewport: { width: 900, height: 700 } }), pg = await ctx.newPage();

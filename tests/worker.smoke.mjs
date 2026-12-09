@@ -33,5 +33,14 @@ try {
   assert.equal((await fetch(`${base}/api/pads/${id}/feedback`, { method: 'DELETE', body: '{}' })).status, 200);
   assert.equal((await fetch(`${base}/api/pads/${'0'.repeat(32)}`)).status, 404);
   assert.equal((await fetch(base + '/mcp')).status, 405);
+  // product feedback: submit over REST and MCP, honeypot rejected, owner-only reading
+  const post = b => fetch(base + '/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  r = await post({ kind: 'idea', message: 'smoke test feedback', context: { app: 'test' } }); assert.equal(r.status, 201);
+  assert.equal((await post({ message: 'buy now', website: 'spam' })).status, 400, 'honeypot');
+  const sf = (await rpc('tools/call', { name: 'send_app_feedback', arguments: { kind: 'bug', message: 'smoke via mcp' } })).result; assert.ok(!sf.isError, JSON.stringify(sf));
+  assert.equal((await fetch(base + '/api/feedback')).status, 401, 'reading needs the token');
+  const list = await (await fetch(base + '/api/feedback', { headers: { authorization: 'Bearer local-test-token' } })).json();
+  assert.ok(list.some(x => x.message === 'smoke test feedback' && x.kind === 'idea'), 'stored');
+  assert.ok(list.some(x => x.message === 'smoke via mcp' && x.source === 'ai'), 'stored from MCP');
   console.log('worker smoke ok');
 } catch (e) { console.error(e, '\n--- wrangler log ---\n' + log); process.exitCode = 1; } finally { stop(); }

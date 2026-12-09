@@ -24,6 +24,7 @@ A realtime LaTeX scratchpad and practice worksheet that lives next to your AI ch
 - **Anchored AI feedback.** The AI sends `{problem_id, anchor, severity, message}`. You see a numbered note, a wavy underline on that text in the editor, and an outline on the matching spot in the preview. If you edit the text away: "marked text no longer found". Notes are dismissible.
 - **Built for a side panel.** Drag the Claude panel anywhere from about 320px up. Under 560px it becomes one column with Write / Preview / Split; at 1000px+ a permanent history rail appears. Light and dark follow the host. **Check my work** sends one message, so you rarely need the main chat.
 - **Export:** copy as text, download `.tex`, print to PDF.
+- **Send feedback** from the menu or the sidebar: bug / idea / other, optional email, optional technical details with a preview of exactly what is sent, and a GitHub-issue fallback. You can also tell the AI "send this as feedback to JoTeX".
 
 ## How the tutoring loop works
 
@@ -73,6 +74,8 @@ npm ci
 npm run dev          # local Worker + site at http://localhost:8787
 npm run test:all     # unit + browser + worker tests (needs Playwright's Chromium)
 ```
+
+**Reading feedback (for the maintainer):** set a secret named `FEEDBACK_TOKEN` on the Worker (Cloudflare dashboard → Workers → jotex → Settings → Variables and secrets → Add → type Secret), then run `scripts/read-feedback.sh`. Without the secret, nobody can read submissions.
 
 Deploy your own copy: connect the repo to Cloudflare Workers (or run `npx wrangler deploy`). The free plan is enough: Durable Objects use SQLite storage, and writes are debounced. Point the connector URL, `API` in `web/app/main.js` and the links in the skill at your Worker.
 

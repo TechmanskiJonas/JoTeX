@@ -1,16 +1,21 @@
 import { handleRpc } from './mcp.js';
 import { newPadId } from './model.js';
 export { Pad } from './pad.js';
+export { Feedback } from './feedback.js';
+import { cleanFeedback, sameToken } from './feedback-core.js';
 
-const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS', 'access-control-allow-headers': 'content-type,mcp-protocol-version,mcp-session-id', 'access-control-max-age': '86400' };
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS', 'access-control-allow-headers': 'content-type,authorization,mcp-protocol-version,mcp-session-id', 'access-control-max-age': '86400' };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS } });
 const ID = /^[0-9a-f]{32}$/;
+const fbStub = env => env.FEEDBACK.get(env.FEEDBACK.idFromName('all'));
 const MAX_BODY = 400_000;
 
 async function limited(env, request, kind) {
   if (!env.WRITE_LIMIT) return false; // not configured (local tests)
   const ip = request.headers.get('cf-connecting-ip') || 'local';
-  const { success } = await (kind === 'write' ? env.WRITE_LIMIT : env.READ_LIMIT).limit({ key: ip });
+  const lim = kind === 'feedback' ? env.FEEDBACK_LIMIT : kind === 'write' ? env.WRITE_LIMIT : env.READ_LIMIT;
+  if (!lim) return false;
+  const { success } = await lim.limit({ key: ip });
   return !success;
 }
 
@@ -31,11 +36,24 @@ export default {
         if (request.method !== 'POST') return new Response('JoTeX MCP endpoint: POST JSON-RPC here.', { status: 405, headers: { allow: 'POST', ...CORS } });
         if (await limited(env, request, 'write')) return json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Rate limited, slow down' } }, 429);
         const body = await readBody();
-        const ctx = { origin, call, newId: newPadId, embedHtml: async () => (await (await env.ASSETS.fetch(new Request(origin + '/embed'))).text()).replaceAll('__ORIGIN__', origin) };
+        const ctx = { origin, call, newId: newPadId, submitFeedback: async b => { if (await limited(env, request, 'feedback')) throw Object.assign(new Error('Too much feedback from here right now. Try again in a minute.'), { status: 429 }); return fbStub(env).add(cleanFeedback(b)); }, embedHtml: async () => (await (await env.ASSETS.fetch(new Request(origin + '/embed'))).text()).replaceAll('__ORIGIN__', origin) };
         const run1 = async m => { try { return await handleRpc(m, ctx); } catch (e) { return { jsonrpc: '2.0', id: m.id ?? null, error: { code: e.status === 404 ? -32002 : -32603, message: e.status ? e.message : 'Internal error' } }; } };
         if (Array.isArray(body)) { const rs = (await Promise.all(body.map(run1))).filter(Boolean); return rs.length ? json(rs) : new Response(null, { status: 202, headers: CORS }); }
         const r = await run1(body);
         return r ? json(r) : new Response(null, { status: 202, headers: CORS });
+      }
+      if (url.pathname === '/api/feedback' || url.pathname.startsWith('/api/feedback/')) {
+        if (request.method === 'POST' && url.pathname === '/api/feedback') {
+          if (await limited(env, request, 'feedback')) return json({ error: 'Too much feedback from here right now. Try again in a minute.' }, 429);
+          return json(await fbStub(env).add(cleanFeedback(await readBody())), 201);
+        }
+        // Owner-only reading: needs the FEEDBACK_TOKEN secret. Without the secret the endpoint does not exist.
+        if (!env.FEEDBACK_TOKEN) return json({ error: 'not found' }, 404);
+        const tok = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+        if (!sameToken(tok, env.FEEDBACK_TOKEN)) return json({ error: 'unauthorized' }, 401);
+        if (request.method === 'GET') return json(await fbStub(env).list(Number(url.searchParams.get('limit')) || 100));
+        if (request.method === 'DELETE') return json(await fbStub(env).remove(decodeURIComponent(url.pathname.split('/')[3] || '')));
+        return json({ error: 'not found' }, 404);
       }
       if (url.pathname.startsWith('/api/')) {
         const write = request.method !== 'GET';

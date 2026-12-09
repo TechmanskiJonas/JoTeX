@@ -47,6 +47,7 @@ export function newPad(type = 'scratch', title = '', problems = []) {
 export const httpTransport = base => {
   const j = async (path, init) => {
     const r = await fetch(base + path, init);
+    if (r.status === 404 && path.startsWith('/api/feedback')) throw new Error('Feedback service unavailable.');
     if (r.status === 404) throw Object.assign(new Error('This pad was not found. It may have expired (pads are deleted 30 days after last use).'), { gone: true });
     if (r.status === 429) throw new Error('Too many requests, retrying shortly.');
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Server error ' + r.status);
@@ -60,6 +61,7 @@ export const httpTransport = base => {
     setMeta: (id, meta) => j(`/api/pads/${id}`, body(meta)),
     create: (o) => j('/api/pads', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }),
     remove: id => j(`/api/pads/${id}`, { method: 'DELETE' }),
+    feedback: o => j('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }),
   };
 };
 export const hostTransport = host => {
@@ -71,6 +73,7 @@ export const hostTransport = host => {
     setMeta: (id, meta) => t('jotex_set_meta', { worksheet_id: id, ...meta }),
     create: async o => (await t('jotex_create', { type: o.type, title: o.title })).pad,
     remove: async () => { throw new Error('Delete from the standalone app'); },
+    feedback: o => t('jotex_feedback', o),
   };
 };
 

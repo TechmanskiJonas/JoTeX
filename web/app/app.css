@@ -113,7 +113,7 @@ html[data-mode=inline] main{overflow:visible}
 .addform{display:grid;gap:8px;border:1px solid var(--jx-line);border-radius:12px;padding:12px}
 .addform label{display:grid;gap:4px;font-size:13px;color:var(--jx-muted)}
 .addform textarea,.addform input{border:1px solid var(--jx-line);border-radius:6px;padding:8px;background:var(--jx-bg);color:var(--jx-ink)}
-.row2,.addform .row,dialog .row{display:flex;gap:8px;justify-content:flex-end}
+.actions{display:flex;gap:8px;justify-content:flex-end;align-items:center}
 .addform button:not(.primary),dialog button:not(.primary){border:1px solid var(--jx-line);background:none;border-radius:var(--jx-radius);padding:8px 14px;min-height:36px}
 .compactcard{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid var(--jx-line);border-radius:12px;padding:12px 14px}
 html[data-mode=inline] .rail,html[data-mode=inline] .bar,html[data-mode=inline] .scrim{display:none!important}
@@ -147,3 +147,31 @@ dialog textarea,#swq{width:100%;border:1px solid var(--jx-line);border-radius:8p
     .chip{display:none}
   .jx[data-view=write] .pane.p,.jx[data-view=preview] .pane.w{display:block!important}
 }
+
+/* feedback */
+.rail-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button.link{border:0;background:none;padding:6px 4px;color:var(--jx-muted);text-decoration:underline;text-underline-offset:2px;font-size:12px}
+button.link:hover{color:var(--jx-ink)}
+#feedback form,#feedback .fbdone{display:grid;gap:10px}
+#feedback form[hidden],#feedback .fbdone[hidden]{display:none}
+#feedback p{margin:0}
+.kinds{display:flex;border:1px solid var(--jx-line);border-radius:var(--jx-radius);overflow:hidden;width:max-content}
+.kinds label{position:relative}
+.kinds input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.kinds span{display:block;padding:7px 16px;min-height:36px;font-size:13px}
+.kinds input:checked+span{background:var(--jx-ink);color:var(--jx-bg)}
+.kinds input:focus-visible+span{outline:2px solid var(--jx-ink);outline-offset:-3px}
+.fld{display:grid;gap:4px;font-size:13px}
+.fld textarea,.fld input{border:1px solid var(--jx-line);border-radius:8px;padding:9px 10px;background:var(--jx-bg);color:var(--jx-ink);font:inherit;font-size:max(14px,1em);resize:vertical}
+.fld small{justify-self:end;font-size:11px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;min-height:28px}
+.check input{width:16px;height:16px;flex:none}
+.fbd summary{font-size:12px;color:var(--jx-muted);cursor:pointer}
+.fbd pre{margin:6px 0 0;max-height:160px;overflow:auto;font-size:11px;background:var(--jx-surface);border:1px solid var(--jx-line);border-radius:6px;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hp{position:absolute!important;left:-10000px!important;width:1px;height:1px;opacity:0}
+.fbstatus{font-size:13px;min-height:1em}.fbstatus:empty{display:none}
+.fbstatus[data-s=error]{color:#d93025}
+#feedback .sp{flex:1}
+button.ghost{border:0!important;background:none;text-decoration:underline;padding:8px 4px!important;font-size:13px}
+.small{font-size:11px}
+#feedback a{color:inherit}
