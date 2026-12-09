@@ -28,7 +28,7 @@ document.getElementById('app').innerHTML = `
 <div class="jx" data-view="${S.view}">
   <aside class="rail" id="rail" aria-label="Your pads">
     <div class="rail-top"><span class="logo">JoTeX</span><button class="icon" id="railClose" aria-label="Close menu">✕</button></div>
-    <div class="rail-new"><button class="primary" id="newBtn" aria-haspopup="menu" aria-expanded="false">New</button>
+    <div class="rail-new"><button class="primary" id="newBtn" aria-haspopup="menu" aria-expanded="false"><span>New</span></button>
       <div class="menu" id="newMenu" role="menu" hidden>${Object.entries(store.TYPES).map(([k, v]) => `<button role="menuitem" data-new="${k}">${ICON[k]}<span>${v.label}</span></button>`).join('')}</div></div>
     <input class="search" id="search" type="search" placeholder="Search" aria-label="Search pads">
     <nav id="list" class="list"></nav>
@@ -40,7 +40,7 @@ document.getElementById('app').innerHTML = `
       <input class="title" id="title" aria-label="Pad title" placeholder="Untitled" maxlength="200">
       <span class="status" id="status" role="status" aria-live="polite"></span>
       <div class="seg" id="seg" role="group" aria-label="View">${['write', 'preview', 'split'].map(v => `<button data-v="${v}" aria-pressed="${S.view === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div>
-      <button class="primary" id="check" hidden title="Ask Claude to check your work">Check</button>
+      <button class="primary" id="check" hidden title="Ask Claude to check your work"><span>Check</span></button>
       <button class="icon" id="refBtn" aria-label="LaTeX reference" title="LaTeX reference"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h7.5L13 5v8.5H3z M10.5 2.5V5H13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.5 8h5M5.5 10.5h3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
       <div class="more"><button class="icon" id="moreBtn" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="12.5" cy="8" r="1.3" fill="currentColor"/></svg></button>
         <div class="menu right" id="moreMenu" role="menu" hidden>
@@ -127,12 +127,12 @@ function buildMain() {
   if (compact()) {
     const n = pad.problems.length, done = pad.problems.filter(x => x.work.trim()).length, notes = pad.feedback.length;
     const meta = pad.type === 'scratch' ? 'Scratchpad' : [`${n} problem${n === 1 ? '' : 's'}`, done ? `${done} answered` : '', notes ? `${notes} note${notes === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
-    main.innerHTML = `<div class="compactcard" id="openRow"><span class="ic">${ICON[pad.type] || ''}</span><div class="cc-t"><b>${esc(pad.title || 'Untitled')}</b><span>${esc(meta)}</span></div><button class="primary" id="openPanel">Open</button></div>`;
+    main.innerHTML = `<div class="compactcard" id="openRow"><span class="ic">${ICON[pad.type] || ''}</span><div class="cc-t"><b>${esc(pad.title || 'Untitled')}</b><span>${esc(meta)}</span></div><button class="primary" id="openPanel"><span>Open</span></button></div>`;
     const open = () => host.requestDisplayMode('fullscreen').catch(() => {});
     $('#openRow').onclick = open; sizeInline(); return;
   }
   const sections = [...new Set(pad.problems.map(p => p.section).filter(Boolean))];
-  main.innerHTML = `<div class="padhead">${pad.type !== 'scratch' ? `<span class="prog" id="prog">${esc(progressText())}</span>` : ''}${sections.length ? `<div class="chips" id="chips">${['All', ...sections].map(s => `<button data-sec="${esc(s)}" aria-pressed="${s === S.filter}">${esc(s)}</button>`).join('')}</div>` : ''}</div><div class="cards t-${pad.type}" id="cards"></div>${pad.type !== 'scratch' && !isRemote() ? '<div class="addwrap"><button id="addProblem" aria-label="Add problem">+</button></div>' : ''}`;
+  main.innerHTML = `<div class="padhead">${pad.type !== 'scratch' ? `<span class="prog" id="prog">${esc(progressText())}</span>` : ''}${sections.length ? `<div class="chips" id="chips">${['All', ...sections].map(s => `<button data-sec="${esc(s)}" aria-pressed="${s === S.filter}"><span>${esc(s)}</span></button>`).join('')}</div>` : ''}</div><div class="cards t-${pad.type}" id="cards"></div>${pad.type !== 'scratch' && !isRemote() ? '<div class="addwrap"><button id="addProblem" aria-label="Add problem">+</button></div>' : ''}`;
   const host_ = $('#cards'); pad.problems.forEach(p => host_.appendChild(buildCard(p))); applyFilter();
   main.scrollTop = 0;
 }
@@ -184,7 +184,7 @@ function refreshCard(pid) {
     if (q) q.innerHTML = render(p.statement, { tex, wide: true });
   } else { prev.innerHTML = ''; if (q) q.textContent = p.statement; }
   $('[data-errs]', el).textContent = errs[0] || '';
-    $('[data-notes]', el).innerHTML = an.map(x => `<div class="note s-${x.sev}"><button class="num" data-goto="${esc(x.id)}" aria-label="Jump to note ${x.n} in your work">${x.n}</button><div class="jx-prev">${noteHtml(x.message, tex)}${x.anchor && x.s < 0 ? ' <span class="lost">(text changed)</span>' : ''}</div><button class="x" data-x="${esc(x.id)}" aria-label="Dismiss note ${x.n}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>`).join('');
+    $('[data-notes]', el).innerHTML = an.map(x => `<div class="note s-${x.sev}"><button class="num" data-goto="${esc(x.id)}" aria-label="Jump to note ${x.n} in your work"><span>${x.n}</span></button><div class="jx-prev">${noteHtml(x.message, tex)}${x.anchor && x.s < 0 ? ' <span class="lost">(text changed)</span>' : ''}</div><button class="x" data-x="${esc(x.id)}" aria-label="Dismiss note ${x.n}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>`).join('');
   const pr = $('#prog'); if (pr) pr.textContent = progressText();
 }
 
