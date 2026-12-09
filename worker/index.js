@@ -1,4 +1,4 @@
-import { handleRpc } from './mcp.js';
+import { handleRpc, TOOLS, RESOURCE, serverInfo } from './mcp.js';
 import { newPadId } from './model.js';
 export { Pad } from './pad.js';
 
@@ -29,6 +29,16 @@ export default {
     const readBody = async () => { const t = await request.text(); if (t.length > MAX_BODY) throw Object.assign(new Error('request too large'), { status: 413 }); return t ? JSON.parse(t) : {}; };
 
     try {
+      if (url.pathname.startsWith('/.well-known/')) {
+        const text = (s, type = 'text/plain') => new Response(s, { headers: { 'content-type': type + '; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
+        // ChatGPT app domain verification: set OPENAI_APPS_CHALLENGE as a plain-text variable.
+        if (url.pathname === '/.well-known/openai-apps-challenge' && env.OPENAI_APPS_CHALLENGE) return text(String(env.OPENAI_APPS_CHALLENGE).trim());
+        // Static server card for registries that cannot run a live scan.
+        if (url.pathname === '/.well-known/mcp/server-card.json') return text(JSON.stringify({ serverInfo: serverInfo(origin), url: origin + '/mcp', transport: 'streamable-http', authentication: { required: false }, tools: TOOLS.filter(t => !t._meta?.ui?.visibility), resources: [RESOURCE], prompts: [] }, null, 2), 'application/json');
+        // Glama connector ownership: set GLAMA_MAINTAINER_EMAIL as a plain-text variable.
+        if (url.pathname === '/.well-known/glama.json' && env.GLAMA_MAINTAINER_EMAIL) return text(JSON.stringify({ $schema: 'https://glama.ai/mcp/schemas/connector.json', maintainers: [{ email: String(env.GLAMA_MAINTAINER_EMAIL).trim() }] }, null, 2), 'application/json');
+        return new Response('Not found', { status: 404, headers: CORS });
+      }
       if (url.pathname === '/mcp') {
         if (request.method !== 'POST') return new Response('JoTeX MCP endpoint: POST JSON-RPC here.', { status: 405, headers: { allow: 'POST', ...CORS } });
         if (await limited(env, request, 'write')) return json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Rate limited, slow down' } }, 429);

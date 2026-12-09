@@ -6,10 +6,13 @@
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": true },
+  // Keep plain-text variables set in the Cloudflare dashboard (OPENAI_APPS_CHALLENGE,
+  // GLAMA_MAINTAINER_EMAIL) when a push redeploys the Worker.
+  "keep_vars": true,
   "assets": {
     "directory": "./web",
     "binding": "ASSETS",
-    "run_worker_first": ["/mcp", "/api/*"]
+    "run_worker_first": ["/mcp", "/api/*", "/.well-known/*"]
   },
   "durable_objects": { "bindings": [{ "name": "PAD", "class_name": "Pad" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Pad"] }],

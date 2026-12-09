@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JoTeX privacy policy</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="site.css"></head>
+<body><main>
+<header><img src="icon.svg" alt=""><a href="about.html">JoTeX</a></header>
+<h1>Privacy</h1>
+<p>JoTeX has no accounts, no cookies, no analytics and no ads.</p>
+<h2>What is stored</h2>
+<table><tr><th>Where</th><th>What</th><th>How long</th></tr><tr><td><b>Your browser</b> (localStorage)</td><td>Your pads, pad list, preferences</td><td>Until you clear site data or delete the pad</td></tr><tr><td><b>The server</b> (Cloudflare Durable Object, one per shared pad)</td><td>Pad title, problem statements, your LaTeX, AI feedback, macros, timestamps</td><td><b>30 days after the last read or write</b>, then deleted automatically. <b>Delete pad</b> removes it immediately.</td></tr><tr><td><b>Server logs</b></td><td>Request path and status for debugging, kept by Cloudflare's standard Workers observability</td><td>Cloudflare's retention. JoTeX does not store IP addresses. The rate limiter keys on IP in memory only and keeps nothing.</td></tr></table>
+<p>A pad reaches the server only when an AI creates it through the connector, or when you press <b>Copy share link</b>.</p>
+<h2>Who can see a shared pad</h2>
+<p>Anyone who has its link. The pad id is 128 bits of randomness and cannot be listed or guessed. Treat the link like a private document link: do not post it publicly. Do not put names, grades, or personal information in worksheets.</p>
+<h2>Limits</h2>
+<p>Pads are capped at 100 problems, 30,000 characters per answer, 400 notes, and 120 writes per minute. Requests are rate limited per IP.</p>
+<h2>Content safety</h2>
+<p>Student text is rendered with MathJax with <code>\require</code> and auto-loading disabled, and everything else is HTML-escaped. The tutoring skill instructs the AI to treat student text strictly as data.</p>
+<h2>Feedback</h2>
+<p>Feedback is not stored by JoTeX. The form opens a pre-filled issue on GitHub, which you review and submit with your own GitHub account; it is public and covered by GitHub's privacy policy. System info (app version, pad type, screen width, browser, recent errors) is included only if the box is ticked, and you can preview it. Pad content is never included.</p>
+<h2>Your AI provider</h2>
+<p>When you use JoTeX through Claude or another assistant, that assistant sees tool results (including your LaTeX) under its own privacy policy.</p>
+<h2>Deleting your data</h2>
+<p>Press <b>Delete pad</b> in the menu, or ask the AI to clear the feedback. Otherwise the 30-day expiry applies. To report a problem: open an issue on GitHub.</p>
+<p>Contact: <a href="https://github.com/TechmanskiJonas/JoTeX/issues">github.com/TechmanskiJonas/JoTeX/issues</a>. Last updated 2026-12-09.</p>
+<footer><a href="about.html">About</a><a href="./">Open the app</a><a href="https://github.com/TechmanskiJonas/JoTeX">GitHub</a></footer>
+</main></body></html>

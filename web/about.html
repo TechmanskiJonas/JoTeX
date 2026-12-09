@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JoTeX: LaTeX scratchpad for AI tutoring</title>
+<meta name="description" content="A realtime LaTeX scratchpad and practice worksheet that lives next to your AI chat. Free, open source, no account.">
+<meta property="og:title" content="JoTeX"><meta property="og:description" content="Write math with a live preview. Your AI marks the exact spot where something goes wrong.">
+<meta property="og:image" content="https://jotex.jonas4.workers.dev/shots/1-worksheet.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="site.css"></head>
+<body><main>
+<header><img src="icon.svg" alt=""><a href="about.html">JoTeX</a></header>
+<h1>LaTeX scratchpad for learning math with AI</h1>
+<p class="lede">Write math with a live preview. Your assistant reads the raw LaTeX and marks the exact spot where something goes wrong.</p>
+<div class="row"><a class="btn primary" href="./">Open the app</a><a class="btn" href="https://github.com/TechmanskiJonas/JoTeX">GitHub</a></div>
+
+<h2>Add to your assistant</h2>
+<div class="url"><code id="u">https://jotex.jonas4.workers.dev/mcp</code><button id="cp" type="button">Copy</button></div>
+<table style="margin-top:14px">
+<tr><th>Claude</th><td>Settings → Connectors → Add custom connector → paste the URL. No sign-in.</td></tr>
+<tr><th>Claude Code</th><td><code>claude mcp add --transport http jotex https://jotex.jonas4.workers.dev/mcp</code></td></tr>
+<tr><th>ChatGPT</th><td>Settings → Apps → Advanced → Developer mode → Create app → paste the URL. No authentication.</td></tr>
+<tr><th>VS Code, Cursor, others</th><td>Add the URL as a remote MCP server (Streamable HTTP).</td></tr>
+</table>
+<p>Then ask: <em>“Make me a 4-problem JoTeX worksheet on derivatives.”</em></p>
+
+<figure><img src="shots/1-worksheet.png" alt="A JoTeX worksheet with LaTeX on the left, the rendered preview on the right, and anchored feedback notes"></figure>
+
+<h2>What it does</h2>
+<ul>
+<li>Editor with auto-pairing, Tab between arguments, autocomplete, line numbers and undo.</li>
+<li>Live MathJax preview, no CDN.</li>
+<li>Worksheets with sections; notes from the assistant are underlined on the exact text.</li>
+<li>Searchable LaTeX reference for people new to the syntax.</li>
+<li>No account, no cookies, no analytics. Pads expire 30 days after last use.</li>
+</ul>
+<footer><a href="privacy.html">Privacy</a><a href="https://github.com/TechmanskiJonas/JoTeX/issues">Support</a><a href="https://github.com/TechmanskiJonas/JoTeX/blob/main/LICENSE">MIT license</a><span id="badges"></span></footer>
+</main>
+<script>document.getElementById('cp').onclick=e=>navigator.clipboard.writeText(document.getElementById('u').textContent).then(()=>{e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy',1500)})</script>
+</body></html>

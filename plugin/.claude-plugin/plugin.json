@@ -1,10 +1,21 @@
 {
   "name": "jotex",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "JoTeX: a realtime LaTeX scratchpad and practice worksheets with anchored AI feedback.",
-  "author": { "name": "Jonas Techmanski" },
-  "homepage": "https://github.com/TechmanskiJonas/JoTeX",
+  "author": {
+    "name": "Jonas Techmanski"
+  },
+  "homepage": "https://jotex.jonas4.workers.dev/about",
   "repository": "https://github.com/TechmanskiJonas/JoTeX",
   "license": "MIT",
-  "keywords": ["latex", "math", "tutoring", "scratchpad"]
+  "keywords": [
+    "latex",
+    "math",
+    "tutoring",
+    "education",
+    "worksheet",
+    "scratchpad"
+  ],
+  "icon": ".claude-plugin/icon.png",
+  "privacyPolicyUrl": "https://jotex.jonas4.workers.dev/privacy"
 }
