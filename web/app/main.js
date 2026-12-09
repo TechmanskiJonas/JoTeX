@@ -260,7 +260,12 @@ $('#moreMenu').addEventListener('click', async e => {
 $('#macroCancel').onclick = () => $('#macros').close();
 $('#macroSave').addEventListener('click', () => { $('#macros').close(); S.pad.macros = $('#macroText').value; S.tex = texFor(S.pad); store.savePad(S.pad); rerender(); if (isRemote()) transport.setMeta(S.pad.id, { macros: S.pad.macros }).catch(() => setStatus('error')); });
 let titleT; $('#title').addEventListener('input', e => { S.pad.title = e.target.value; persist(); clearTimeout(titleT); if (isRemote()) titleT = setTimeout(() => transport.setMeta(S.pad.id, { title: S.pad.title }).catch(() => {}), 800); });
-$('#check').addEventListener('click', async () => { try { await host.sendMessage(`I'm ready: please check my work in the JoTeX worksheet "${S.pad.title}" (worksheet_id ${S.pad.id}). Read it with get_work, leave anchored feedback with add_feedback, and keep your chat reply to one short line.`); toast('Sent'); } catch { toast('Not sent'); } });
+$('#check').addEventListener('click', async () => {
+  const msg = `Please check my work in JoTeX "${S.pad.title}" (worksheet_id ${S.pad.id}). Read it with get_work, leave anchored feedback with add_feedback, and keep your chat reply to one short line.`;
+  try { await sync.flush(); } catch {}
+  try { await host.sendMessage(msg); toast('Sent'); }
+  catch { try { await navigator.clipboard.writeText(msg); toast('Copied: paste in chat'); } catch { toast('Not sent'); } }
+});
 $('#seg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); });
 $('#main').addEventListener('click', e => {
   const c = e.target.closest('[data-sec]'); if (c && c.closest('#chips')) { S.filter = c.dataset.sec; applyFilter(); }
