@@ -10,7 +10,6 @@ JoTeX has no accounts, no cookies, no analytics and no ads.
 | **The server** (Cloudflare Durable Object, one per shared pad) | Pad title, problem statements, your LaTeX, AI feedback, macros, timestamps | **30 days after the last read or write**, then deleted automatically. **Delete pad** removes it immediately. |
 | **Server logs** | Request path and status for debugging, kept by Cloudflare's standard Workers observability | Cloudflare's retention. JoTeX does not store IP addresses. The rate limiter keys on IP in memory only and keeps nothing. |
 
-| **The server** (feedback) | What you type in **Send feedback**: type, message, your email only if you enter it, technical details only if the box is ticked (app version, pad type, screen width, browser name, recent error messages; you can see the exact data before sending), and the pad's LaTeX only if you tick that box | Up to **1 year**, then deleted. Only the developer can read it. |
 
 A pad reaches the server only when an AI creates it through the connector, or when you press **Copy share link**.
 
@@ -28,7 +27,7 @@ Student text is rendered with MathJax with `\require` and auto-loading disabled,
 
 ## Feedback
 
-The feedback form never sends pad content, your email, or technical details unless you choose to; "See exactly what is sent" shows the full payload. If you ask the AI to send feedback for you (`send_app_feedback`), it sends only the message you agreed on. To have feedback deleted, open an issue with the date you sent it.
+Feedback is not stored by JoTeX. The form opens a pre-filled issue on GitHub, which you review and submit with your own GitHub account; it is public and covered by GitHub's privacy policy. System info (app version, pad type, screen width, browser, recent errors) is included only if the box is ticked, and you can preview it. Pad content is never included.
 
 ## Your AI provider
 

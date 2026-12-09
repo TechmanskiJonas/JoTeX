@@ -19,12 +19,14 @@ A realtime LaTeX scratchpad and practice worksheet that lives next to your AI ch
 ## What you get
 
 - **A real LaTeX editor in a textbox.** Auto-pairs `$ ( [ { \[ \( \left( \begin{env}`, steps over closers, wraps selections, jumps between arguments with **Tab**, opens `\[ \]` onto three lines, `\` autocomplete with rendered symbols, working undo/redo, syntax colours, and soft-keyboard support. See [`tests/keystroke-cases.js`](tests/keystroke-cases.js) for the exact behaviour, enforced in CI.
+- **Line numbers** with the current line highlighted (toggle in the block's ⋯ menu), and a ⋯ menu on every code block: copy, download `.tex`, undo, redo, select all, clear.
+- **LaTeX reference** (book icon): searchable symbols and structures with rendered previews; click to insert at the cursor.
 - **Live preview** (MathJax 3, vendored, no CDN): inline and display math, environments, `\\` line breaks, `%` comments, `\%` and friends, per-pad `\newcommand` macros, error messages under the preview, and click-to-jump from preview to source.
 - **Two pad types** in one history list (like your chat list): **Scratchpad** and **Problem set** (a card per problem). Pin, search, `Ctrl/Cmd+K` to switch.
 - **Anchored AI feedback.** The AI sends `{problem_id, anchor, severity, message}`. You see a numbered note, a wavy underline on that text in the editor, and an outline on the matching spot in the preview. If you edit the text away: "marked text no longer found". Notes are dismissible.
-- **Built for a side panel.** Drag the Claude panel anywhere from about 320px up. Under 560px it becomes one column with Write / Preview / Split; at 1000px+ a permanent history rail appears. Light and dark follow the host. **Check my work** sends one message, so you rarely need the main chat.
+- **Built for a side panel.** Drag the Claude panel anywhere from about 320px up. Under 560px it becomes one column with Write / Preview / Split; at 1000px+ a permanent history rail appears. Dark by default; inside Claude it follows the host's theme. `Ctrl/Cmd+S` saves now. **Check my work** sends one message, so you rarely need the main chat.
 - **Export:** copy as text, download `.tex`, print to PDF.
-- **Send feedback** from the menu or the sidebar: bug / idea / other, optional email, optional technical details with a preview of exactly what is sent, and a GitHub-issue fallback. You can also tell the AI "send this as feedback to JoTeX".
+- **Feedback** (⋯ → Feedback) opens a pre-filled GitHub issue: bug / idea / other, with optional system info you can preview. The AI can also give you a link via `feedback_link`.
 
 ## How the tutoring loop works
 
@@ -74,8 +76,6 @@ npm ci
 npm run dev          # local Worker + site at http://localhost:8787
 npm run test:all     # unit + browser + worker tests (needs Playwright's Chromium)
 ```
-
-**Reading feedback (for the maintainer):** set a secret named `FEEDBACK_TOKEN` on the Worker (Cloudflare dashboard → Workers → jotex → Settings → Variables and secrets → Add → type Secret), then run `scripts/read-feedback.sh`. Without the secret, nobody can read submissions.
 
 Deploy your own copy: connect the repo to Cloudflare Workers (or run `npx wrangler deploy`). The free plan is enough: Durable Objects use SQLite storage, and writes are debounced. Point the connector URL, `API` in `web/app/main.js` and the links in the skill at your Worker.
 

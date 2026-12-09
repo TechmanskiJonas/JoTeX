@@ -14,7 +14,8 @@ export function highlight(src, anchors = []) {
       const piece = t.slice(k, nb - pos), on = anchors.filter(x => x.s <= a && x.e > a), cl = cls ? [cls] : [];
       let attr = '';
       if (on.length) { cl.push('fx', 's-' + on[0].sev); const st = on.filter(x => x.s === a); if (st.length) attr = ' data-n="' + st.map(x => x.n).join(',') + '"'; }
-      h += cl.length ? '<span class="' + cl.join(' ') + '"' + attr + '>' + esc(piece) + '</span>' : esc(piece);
+      // never let a span cross a newline, so the output can be split into one block per line
+      h += piece.split('\n').map((seg, j) => !seg ? '' : cl.length ? '<span class="' + cl.join(' ') + '"' + (j ? '' : attr) + '>' + esc(seg) + '</span>' : esc(seg)).join('\n');
       k = nb - pos;
     }
     pos += t.length; return h;
@@ -52,3 +53,6 @@ export function highlight(src, anchors = []) {
   }
   return out + '\n';
 }
+
+// One HTML string per source line (for line numbers and the current-line highlight).
+export const highlightLines = (src, anchors) => highlight(src, anchors).slice(0, -1).split('\n');
