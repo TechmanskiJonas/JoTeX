@@ -77,6 +77,11 @@ for (const [w, h, scheme] of [[1280, 800, 'light'], [800, 700, 'light'], [390, 7
   await pg.locator('#refClose').click();
   // Ctrl+S
   await pg.locator('.t-scratch textarea').click(); await pg.keyboard.press('Control+s'); assert.equal(await pg.locator('#status').innerText(), 'Saved');
+  // text size: A+ keeps the menu open and enlarges the editor and preview
+  { const fs = () => pg.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.jx-ed textarea')).fontSize));
+    const before = await fs(); await pg.locator('#moreBtn').click(); await pg.locator('[data-sz="1"]').click(); await pg.locator('[data-sz="1"]').click();
+    assert.equal(await pg.locator('#moreMenu').isVisible(), true, 'menu stays open'); assert.equal(await fs(), before + 2, 'text size +2');
+    await pg.locator('[data-sz="-1"]').click(); await pg.locator('[data-sz="-1"]').click(); await pg.keyboard.press('Escape'); assert.equal(await fs(), before); }
   // theme toggle
   await pg.locator('#moreBtn').click(); await pg.locator('[data-act=theme]').click();
   assert.equal(await pg.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 255, 255)', 'light after toggle');
