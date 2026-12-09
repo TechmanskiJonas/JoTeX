@@ -4,7 +4,8 @@ Everything that can be automated is done in the repo. The steps below need a per
 
 | # | Where | Who | Time | Needs |
 |---|---|---|---|---|
-| 1 | Official MCP Registry | automatic | 0 | runs on every `v*` tag (`.github/workflows/registry.yml`) |
+| 0 | GitHub repo About box | you | 1 min | repo admin (blocked for Claude) |
+| 1 | Release v0.3.0 → MCP Registry | you, one click | 1 min | then automatic (`.github/workflows/registry.yml`) |
 | 2 | Claude Connectors Directory | you | ~20 min | a paid Claude plan |
 | 3 | Claude plugin directory | you | ~10 min | step 2 submitted |
 | 4 | ChatGPT apps | you, then optionally me | ~30 min + review | OpenAI account with identity verification |
@@ -12,6 +13,19 @@ Everything that can be automated is done in the repo. The steps below need a per
 | 6 | Awesome Remote MCP Servers | you | ~5 min | step 5 done |
 | 7 | Smithery, mcp.so | you | ~5 min each | GitHub sign-in |
 | 8 | PulseMCP, Docker, others | automatic | 0 | they import from the MCP Registry |
+
+## 0. Repo About box
+
+On https://github.com/TechmanskiJonas/JoTeX click the gear next to **About** and set:
+- Description: `Realtime LaTeX scratchpad and practice worksheets with anchored AI feedback. MCP server + MCP Apps panel for Claude and ChatGPT.`
+- Website: `https://jotex.jonas4.workers.dev/about`
+- Topics: `mcp mcp-server mcp-apps latex math education tutoring claude chatgpt cloudflare-workers mathjax`
+
+Glama, Smithery and the awesome lists show these.
+
+## 1. Release v0.3.0
+
+Open https://github.com/TechmanskiJonas/JoTeX/releases/new?tag=v0.3.0&target=main&title=JoTeX%200.3.0, press **Generate release notes**, then **Publish release**. The new tag starts two workflows: one attaches `jotex-tutor.zip` to the release, the other publishes `io.github.TechmanskiJonas/jotex` to the MCP Registry. Check the registry entry at https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.TechmanskiJonas/jotex.
 
 ## 2. Claude Connectors Directory
 
