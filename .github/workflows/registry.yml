@@ -40,4 +40,5 @@ jobs:
       - name: Publish server to MCP Registry
         run: ./mcp-publisher publish
       - name: Show the registry entry
-        run: curl -fsS "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.TechmanskiJonas/jotex" | jq '.servers[] | {name: .server.name, version: .server.version}'
+        run: |
+          curl -fsS "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.TechmanskiJonas/jotex" | jq '.servers[] | {name: .server.name, version: .server.version}'
